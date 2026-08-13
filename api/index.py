@@ -8,6 +8,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 from os import environ
 from postgrest import APIError
+from supabase_auth.errors import AuthApiError
 from pydantic import BaseModel
 from supabase import create_client, Client
 from dataclasses import dataclass
@@ -30,9 +31,14 @@ async def get_authed_user(credentials: HTTPAuthorizationCredentials = Depends(be
     # Retrieve the JWT
     token = credentials.credentials
     
-    # ask supabase who this token belongs to - returns None if invalid
+    # ask supabase who this token belongs to - raises AuthApiError if the
+    # token is malformed/invalid, returns None if it's just not a real user
     # later use the .user attribute to return the AuthedUser
-    user_response = supabase.auth.get_user(token)
+    try:
+        user_response = supabase.auth.get_user(token)
+    except AuthApiError:
+        raise HTTPException(status_code=401, detail="unauthorized")
+
     if user_response is None or user_response.user is None:
         raise HTTPException(status_code=401, detail="unauthorized")
     
