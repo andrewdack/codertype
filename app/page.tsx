@@ -112,16 +112,24 @@ export default function Home() {
             ? (settings.time === "inf" ? "infinite" : `${settings.time}s`)
             : settings.length;
 
-        fetch("/api/results", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                wpm: parseFloat(adjwpm.toFixed(2)),
-                accuracy: parseFloat(accuracyPercent.toFixed(2)),
-                language: selectedLanguage,
-                mode,
-                duration: parseFloat((durationMilliseconds / 1000).toFixed(2)),
-            }),
+        supabase.auth.getSession().then(({ data }) => {
+            const token = data.session?.access_token;
+            if (!token) return;
+
+            fetch("/api/py/results", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    wpm: parseFloat(adjwpm.toFixed(2)),
+                    accuracy: parseFloat(accuracyPercent.toFixed(2)),
+                    language: selectedLanguage,
+                    mode,
+                    duration: parseFloat((durationMilliseconds / 1000).toFixed(2)),
+                }),
+            });
         });
     }, [state, isLoggedIn, adjwpm, accuracyPercent, selectedLanguage, settings, durationMilliseconds]);
 
