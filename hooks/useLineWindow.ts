@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useMemo } from "react";
 
 export const VISIBLE_LINES = 10;
 // shift the window when the cursor enters this line of the visible window (1-indexed)
@@ -11,8 +11,6 @@ interface LineWindow {
 }
 
 export default function useLineWindow(code: string, typed: string): LineWindow {
-    const [windowStart, setWindowStart] = useState(0);
-
     const lines = useMemo(() => code.split("\n"), [code]);
     const totalLines = lines.length;
 
@@ -23,24 +21,11 @@ export default function useLineWindow(code: string, typed: string): LineWindow {
         [code, typed],
     );
 
-    // reset when typed is cleared (restart) — not on code change, since appending
-    // new snippets to the buffer also changes code but must not scroll back to the top
-    useEffect(() => {
-        if (typed.length === 0) {
-            setWindowStart(0);
-        }
-    }, [typed]);
-
-    // advance the window when the cursor enters SCROLL_TRIGGER_LINE of the visible window
-    useEffect(() => {
-        const maxWindowStart = Math.max(0, totalLines - VISIBLE_LINES);
-        // after a shift, cursor lands on (SCROLL_TRIGGER_LINE - 1) of the new window,
-        // so: desiredStart = cursorLine - (SCROLL_TRIGGER_LINE - 2)
-        const desiredStart = cursorLine - (SCROLL_TRIGGER_LINE - 2);
-        if (desiredStart > windowStart) {
-            setWindowStart(Math.min(desiredStart, maxWindowStart));
-        }
-    }, [cursorLine, windowStart, totalLines]);
+    const maxWindowStart = Math.max(0, totalLines - VISIBLE_LINES);
+    const windowStart = Math.min(
+        Math.max(0, cursorLine - (SCROLL_TRIGGER_LINE - 2)),
+        maxWindowStart,
+    );
 
     const { visibleCode, charOffset } = useMemo(() => {
         const endLine = Math.min(windowStart + VISIBLE_LINES, totalLines);

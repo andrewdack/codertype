@@ -2,7 +2,6 @@
 
 // component to select settings for time, difficulty, or length
 import { cn } from "@/lib/utils";
-import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
 export type testingType = "time" | "length";
@@ -45,6 +44,7 @@ function OptionBtn({
     return (
         <button
             type="button"
+            aria-pressed={active}
             onClick={onClick}
             className={cn(
                 "px-2 py-0.5 transition-colors",
@@ -69,7 +69,7 @@ export default function TypingSettingsSelector({
     }
     return (
         <motion.div
-            className="flex gap-3"
+            className="flex flex-wrap justify-center gap-3"
             animate={{ opacity: visible ? 1 : 0 }}
             transition={{ duration: 0.15 }}
             style={{ pointerEvents: visible ? "auto" : "none" }}

@@ -1,9 +1,11 @@
-"use client"
-import { GoogleOriginalIcon, GithubOriginalIcon } from "@devicon/react";
+"use client";
+
 import Link from "next/link";
-import { useState } from "react";
+import { type FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { signInWithGithub, signInWithGoogle, signInWithEmail } from "@/lib/supabase/auth";
+import { signInWithEmail } from "@/lib/supabase/auth";
+import AuthButtons from "@/components/AuthButtons";
+import AuthCallbackError from "@/components/AuthCallbackError";
 
 export default function SigninPage() {
     const router = useRouter();
@@ -12,7 +14,7 @@ export default function SigninPage() {
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
 
-    async function handleSubmit(e: { preventDefault: () => void }) {
+    async function handleSubmit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
         setError(null);
 
@@ -22,18 +24,22 @@ export default function SigninPage() {
         }
 
         setLoading(true);
-        const { error } = await signInWithEmail({ email, password });
-        setLoading(false);
-
-        if (error) {
-            setError(error.message.toLowerCase());
-        } else {
-            router.push("/account");
+        try {
+            const { error } = await signInWithEmail({ email: email.trim(), password });
+            if (error) {
+                setError(error.message);
+                return;
+            }
+            router.replace("/account");
+        } catch {
+            setError("Couldn’t sign in. Try again.");
+        } finally {
+            setLoading(false);
         }
     }
 
     return (
-        <main className="flex-1 flex items-center justify-center">
+        <main className="flex-1 w-full px-4 py-8 flex items-center justify-center">
             <div className="w-full max-w-sm flex flex-col gap-8">
 
                 <div className="flex flex-col gap-1">
@@ -43,17 +49,8 @@ export default function SigninPage() {
                     </p>
                 </div>
 
-                {/* oauth buttons */}
-                <div className="flex flex-col gap-3">
-                    <button onClick={signInWithGoogle} className="flex items-center justify-center gap-3 px-4 py-3 bg-card rounded-lg hover:bg-muted transition-colors text-foreground font-medium cursor-pointer">
-                        <GoogleOriginalIcon className="w-5 h-5" />
-                        continue with google
-                    </button>
-                    <button onClick={signInWithGithub} className="flex items-center justify-center gap-3 px-4 py-3 bg-card rounded-lg hover:bg-muted transition-colors text-foreground font-medium cursor-pointer">
-                        <GithubOriginalIcon color="white" className="w-5 h-5" />
-                        continue with github
-                    </button>
-                </div>
+                <AuthCallbackError message="Couldn’t finish sign-in. Try again, or request a new email link." />
+                <AuthButtons />
 
                 {/* divider */}
                 <div className="flex items-center gap-4">
@@ -65,30 +62,39 @@ export default function SigninPage() {
                 {/* form */}
                 <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                     <div className="flex flex-col gap-1.5">
-                        <label className="text-xs text-muted-foreground">email</label>
+                        <label htmlFor="signin-email" className="text-xs text-foreground">email</label>
                         <input
+                            id="signin-email"
+                            name="email"
                             type="email"
+                            autoComplete="email"
+                            required
                             placeholder="you@example.com"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
-                            className="bg-card rounded-lg px-4 py-3 text-foreground placeholder:text-muted-foreground outline-none text-sm"
+                            className="bg-card rounded-lg px-4 py-3 text-foreground placeholder:text-muted-foreground focus-visible:outline-vscode-blue text-sm"
                         />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                        <label className="text-xs text-muted-foreground">password</label>
+                        <label htmlFor="signin-password" className="text-xs text-foreground">password</label>
                         <input
+                            id="signin-password"
+                            name="password"
                             type="password"
+                            autoComplete="current-password"
+                            required
                             placeholder="••••••••"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
-                            className="bg-card rounded-lg px-4 py-3 text-foreground placeholder:text-muted-foreground outline-none text-sm"
+                            className="bg-card rounded-lg px-4 py-3 text-foreground placeholder:text-muted-foreground focus-visible:outline-vscode-blue text-sm"
                         />
                     </div>
-                    {error && <p className="text-sm text-red-400">{error}</p>}
+                    <Link href="/reset-password" className="self-end text-sm text-foreground underline hover:text-vscode-blue">forgot your password?</Link>
+                    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                     <button
                         type="submit"
                         disabled={loading}
-                        className="mt-1 px-4 py-3 bg-foreground rounded-lg hover:bg-white transition-colors text-muted-foreground font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                        className="mt-1 px-4 py-3 bg-primary rounded-lg hover:bg-primary/90 transition-colors text-primary-foreground font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     >
                         {loading ? "signing in..." : "sign in"}
                     </button>

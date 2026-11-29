@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 export default function Caret({ blinking = true, visible = true }: { blinking?: boolean; visible?: boolean }) {
     if (!visible) return null;
     return (
-        <motion.div
+        <motion.span
             aria-hidden={true}
             layoutId="caret"
             initial={{ opacity: 1 }}

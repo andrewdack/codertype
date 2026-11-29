@@ -1,7 +1,6 @@
 "use client";
 
 import {
-    LineChart,
     Line,
     XAxis,
     YAxis,
@@ -10,40 +9,22 @@ import {
     Legend,
     CartesianGrid,
     ComposedChart,
-    Scatter,
 } from "recharts";
 import { WPMpoint } from "@/hooks/useEngine";
 
-function convertMsToSecString() {}
 export default function StatChart({
     statHistory,
 }: {
     statHistory: WPMpoint[];
 }) {
-    function getHighestWpmType(): "adjWpm" | "rawWpm" | "burstWpm" {
-        let highestType: "adjWpm" | "rawWpm" | "burstWpm" = "burstWpm";
-        let wpmMax = statHistory[0].burstWpm;
-
-        statHistory.forEach((point) => {
-            let burstWpm = point.burstWpm;
-            let rawWpm = point.rawWpm;
-            let adjWpm = point.adjWpm;
-
-            if (burstWpm >= wpmMax) {
-                highestType = "burstWpm";
-                wpmMax = burstWpm;
-            } else if (rawWpm >= wpmMax) {
-                highestType = "rawWpm";
-                wpmMax = rawWpm;
-            } else if (adjWpm >= wpmMax) {
-                highestType = "adjWpm";
-                wpmMax = adjWpm;
-            }
-        });
-        return highestType;
+    if (!statHistory.length) {
+        return (
+            <p className="flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground">
+                This run was too short to chart.
+            </p>
+        );
     }
 
-    const highestWpmType = getHighestWpmType();
     return (
         <ResponsiveContainer width="100%" height={240} className="pl-4 pt-5">
             <ComposedChart
@@ -54,13 +35,11 @@ export default function StatChart({
                     bottom: 5,
                     left: 0,
                 }}
-                // style={{paddingTop: 20}}
             >
                 <CartesianGrid opacity={0.2} stroke="var(--muted-foreground)" />
                 <XAxis dataKey="timeSec" label={{ value: "seconds", dy: 20 }} />
                 <YAxis
                     yAxisId="left"
-                    dataKey={highestWpmType}
                     width={60}
                     label={{
                         value: "words per minute",
@@ -96,6 +75,7 @@ export default function StatChart({
                 <Line
                     type="monotone"
                     dataKey="rawWpm"
+                    yAxisId="left"
                     dot={false}
                     strokeWidth={2}
                     stroke="var(--muted-foreground)"
@@ -105,6 +85,7 @@ export default function StatChart({
                 <Line
                     type="monotone"
                     dataKey="burstWpm"
+                    yAxisId="left"
                     dot={false}
                     strokeWidth={2}
                     stroke="#93c5fd"
@@ -123,13 +104,13 @@ export default function StatChart({
                 <Line
                     type="monotone"
                     dataKey="adjWpm"
+                    yAxisId="left"
                     dot={false}
                     strokeWidth={4}
                     stroke="var(--vscode-blue)"
                     name="wpm"
                 />
-                {/* <Scatter name="errors" dataKey="errors" fill="red"/> */}
-                <Legend align="right"></Legend>
+                <Legend align="right" />
             </ComposedChart>
         </ResponsiveContainer>
     );

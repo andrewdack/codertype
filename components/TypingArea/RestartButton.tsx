@@ -1,28 +1,20 @@
 "use client";
-import { useRef } from "react";
 import { RotateCcw } from "lucide-react";
 import { motion } from "framer-motion";
 
 export default function RestartButton({
-    onRestart: handleRestart,
+    onRestart,
     className,
 }: {
     onRestart: () => void;
     className?: string;
 }) {
-    const buttonRef = useRef<HTMLButtonElement>(null);
-
-    const handleClick = () => {
-        buttonRef.current?.blur();
-        handleRestart();
-    };
-
     return (
         <motion.button
-            ref={buttonRef}
             type="button"
+            aria-label="Restart test"
             className={`block rounded px-8 py-2 text-muted-foreground hover:text-foreground transition-colors ${className ?? ""}`}
-            onClick={handleClick}
+            onClick={onRestart}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

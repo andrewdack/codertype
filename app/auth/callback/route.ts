@@ -1,25 +1,20 @@
 import { createClient } from "@/lib/supabase/server";
-import { NextResponse } from "next/server";
 
 export async function GET(request: Request) {
-    const { searchParams, origin: urlOrigin } = new URL(request.url);
+    const { searchParams } = new URL(request.url);
     const code = searchParams.get("code");
-    const next = searchParams.get("next") ?? "/account";
-
-    // vercel dev proxies the public port to an internal ephemeral port, and
-    // request.url reflects that internal port rather than what the browser
-    // is actually on. x-forwarded-host/proto survive the proxy correctly.
-    const forwardedHost = request.headers.get("x-forwarded-host");
-    const forwardedProto = request.headers.get("x-forwarded-proto") ?? "http";
-    const origin = forwardedHost ? `${forwardedProto}://${forwardedHost}` : urlOrigin;
+    const isRecovery = searchParams.get("next") === "/reset-password/update";
+    const next = isRecovery ? "/reset-password/update" : "/account";
 
     if (code) {
         const supabase = await createClient();
         const { error } = await supabase.auth.exchangeCodeForSession(code);
         if (!error) {
-            return NextResponse.redirect(`${origin}${next}`);
+            // A relative location keeps the browser on its public origin behind a proxy.
+            return new Response(null, { status: 303, headers: { Location: next } });
         }
     }
 
-    return NextResponse.redirect(`${origin}/signin?error=auth_error`);
+    const failure = isRecovery ? "/reset-password" : "/signin";
+    return new Response(null, { status: 303, headers: { Location: `${failure}?error=auth_error` } });
 }

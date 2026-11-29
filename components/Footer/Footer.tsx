@@ -14,6 +14,7 @@ export default function Footer({ selectedThemeName, onSelectTheme }: FooterProps
                 <div className="flex items-center gap-3 sm:gap-6 text-muted-foreground">
                     <Link
                         href="mailto:dackcodes@gmail.com"
+                        aria-label="Contact"
                         className="inline-flex items-center gap-1 leading-none hover:text-foreground transition-colors"
                     >
                         <Envelope weight="thin" className="w-3 h-3 sm:w-4 sm:h-4" />
@@ -21,6 +22,7 @@ export default function Footer({ selectedThemeName, onSelectTheme }: FooterProps
                     </Link>
                     <Link
                         href="https://github.com/andrewdack/codertype"
+                        aria-label="GitHub repository"
                         className="inline-flex items-center gap-1 leading-none hover:text-foreground transition-colors"
                         target="_blank"
                     >
