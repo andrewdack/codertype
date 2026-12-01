@@ -4,6 +4,7 @@ import { GithubOriginalIcon, GoogleOriginalIcon } from "@devicon/react";
 import { useState } from "react";
 import { signInWithGithub, signInWithGoogle } from "@/lib/supabase/auth";
 import { Button } from "@/components/ui/button";
+import { safeNextPath } from "@/lib/next-path";
 
 export default function AuthButtons() {
     const [pending, setPending] = useState(false);
@@ -14,7 +15,7 @@ export default function AuthButtons() {
         setError(false);
         try {
             const signIn = provider === "google" ? signInWithGoogle : signInWithGithub;
-            const { error } = await signIn();
+            const { error } = await signIn(safeNextPath(new URLSearchParams(window.location.search).get("next")));
             if (error) throw error;
         } catch {
             setError(true);

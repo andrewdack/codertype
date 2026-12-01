@@ -10,6 +10,7 @@ import { TextField } from "@/components/ui/text-field";
 import { Button } from "@/components/ui/button";
 import { Divider } from "@/components/ui/divider";
 import { TextLink } from "@/components/ui/text-link";
+import { safeNextPath } from "@/lib/next-path";
 
 export default function SigninPage() {
     const router = useRouter();
@@ -34,7 +35,7 @@ export default function SigninPage() {
                 setError(error.message);
                 return;
             }
-            router.replace("/account");
+            router.replace(safeNextPath(new URLSearchParams(window.location.search).get("next")));
         } catch {
             setError("couldn’t sign in. try again.");
         } finally {
@@ -82,7 +83,7 @@ export default function SigninPage() {
             </form>
 
             <p className="text-center text-sm text-muted-foreground">
-                don&apos;t have an account?{" "}
+                don’t have an account?{" "}
                 <TextLink href="/createaccount" subtle>create one</TextLink>
             </p>
         </PageShell>

@@ -163,7 +163,7 @@ function MyRankNote({ token, status, hasEntry }: {
 }) {
     let note: React.ReactNode = null;
     if (token === null) {
-        note = <><TextLink href="/signin">sign in</TextLink> to see your rank</>;
+        note = <><TextLink href="/signin?next=/leaderboard">sign in</TextLink> to see your rank</>;
     } else if (status === "error") {
         note = "couldn’t load your rank";
     } else if (status === "ready" && !hasEntry) {

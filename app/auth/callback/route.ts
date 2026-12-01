@@ -1,10 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
+import { safeNextPath } from "@/lib/next-path";
 
 export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const code = searchParams.get("code");
-    const isRecovery = searchParams.get("next") === "/reset-password/update";
-    const next = isRecovery ? "/reset-password/update" : "/account";
+    const next = safeNextPath(searchParams.get("next"));
+    const isRecovery = next === "/reset-password/update";
 
     if (code) {
         const supabase = await createClient();

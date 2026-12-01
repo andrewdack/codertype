@@ -1,18 +1,24 @@
 import { supabase } from "./client";
 
+function callbackUrl(next?: string) {
+    const callback = new URL("/auth/callback", window.location.origin);
+    if (next) callback.searchParams.set("next", next);
+    return callback.href;
+}
+
 // github sign in
-export async function signInWithGithub() {
+export async function signInWithGithub(next?: string) {
     return supabase.auth.signInWithOAuth({
         provider: "github",
-        options: { redirectTo: `${window.location.origin}/auth/callback` },
+        options: { redirectTo: callbackUrl(next) },
     });
 }
 
 // google sign in
-export async function signInWithGoogle() {
+export async function signInWithGoogle(next?: string) {
     return supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: `${window.location.origin}/auth/callback` },
+        options: { redirectTo: callbackUrl(next) },
     });
 }
 
