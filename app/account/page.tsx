@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { PageHeader, PageShell, Section } from "@/components/ui/page-shell";
+import { StatCard, StatGrid } from "@/components/ui/stat-card";
+import { EmptyState, ErrorState } from "@/components/ui/states";
+import { formatAccuracy, formatDate, formatWpm, languageLabel } from "@/lib/format";
+
+export const metadata: Metadata = { title: "account" };
 
 type UserStats = {
     tests_completed: number;
@@ -32,69 +39,51 @@ export default async function Account() {
     const stats = (statsResponse.data as UserStats[] | null)?.[0];
     const statCards = [
         { label: "tests completed", value: stats?.tests_completed ?? 0 },
-        { label: "avg wpm", value: stats?.avg_wpm?.toFixed(1) ?? "—" },
-        { label: "best wpm", value: stats?.best_wpm?.toFixed(1) ?? "—" },
-        { label: "avg accuracy", value: stats?.avg_accuracy == null ? "—" : `${stats.avg_accuracy.toFixed(1)}%` },
+        { label: "avg wpm", value: formatWpm(stats?.avg_wpm) },
+        { label: "best wpm", value: formatWpm(stats?.best_wpm), accent: true },
+        { label: "avg accuracy", value: formatAccuracy(stats?.avg_accuracy) },
     ];
     const recentResults = resultsResponse.data ?? [];
 
     return (
-        <main className="flex flex-col flex-1 items-center gap-8 px-4 sm:px-6 md:px-8 py-8 w-full max-w-360 mx-auto">
-            <section className="flex flex-col items-center gap-3 w-full pt-8">
-                <div className="flex flex-col items-center gap-1">
-                    <h1 className="text-xl text-foreground">
-                        {profileResponse.data?.username ?? user.email ?? "your account"}
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
-                        member since{" "}
-                        {new Date(user.created_at).toLocaleDateString("en-US", {
-                            month: "long",
-                            year: "numeric",
-                            timeZone: "UTC",
-                        })}
-                    </p>
-                </div>
-            </section>
+        <PageShell>
+            <PageHeader
+                title={profileResponse.data?.username ?? user.email ?? "your account"}
+                subtitle={`member since ${formatDate(user.created_at, { month: "long", year: "numeric" })}`}
+            />
 
-            <section className="w-full max-w-2xl">
-                <h2 className="text-sm text-muted-foreground mb-3">stats</h2>
+            <Section title="stats" id="stats">
                 {statsResponse.error ? (
-                    <p className="text-sm text-destructive">Couldn’t load your stats.</p>
+                    <ErrorState message="couldn’t load your stats" />
                 ) : (
-                    <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        {statCards.map(({ label, value }) => (
-                            <div key={label} className="flex flex-col-reverse gap-1 border border-border rounded-lg p-4">
-                                <dt className="text-xs text-muted-foreground">{label}</dt>
-                                <dd className="text-2xl text-foreground">{value}</dd>
-                            </div>
+                    <StatGrid>
+                        {statCards.map(({ label, value, accent }) => (
+                            <StatCard key={label} label={label} value={value} accent={accent} />
                         ))}
-                    </dl>
+                    </StatGrid>
                 )}
-            </section>
+            </Section>
 
-            <section className="w-full max-w-2xl">
-                <h2 className="text-sm text-muted-foreground mb-3">
-                    recent results
-                </h2>
+            <Section title="recent results" id="recent-results">
                 {resultsResponse.error ? (
-                    <p className="text-sm text-destructive">Couldn’t load your recent results.</p>
+                    <ErrorState message="couldn’t load your recent results" />
                 ) : recentResults.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">Your saved typing tests will appear here.</p>
+                    <EmptyState title="no results yet" description="your saved typing tests will appear here" />
                 ) : (
-                    <ul className="divide-y divide-border border border-border rounded-lg">
+                    <ul className="flex flex-col gap-px overflow-hidden rounded-lg">
                         {recentResults.map((result) => (
-                            <li key={result.id} className="grid grid-cols-2 sm:grid-cols-4 items-center gap-2 px-4 py-3 text-sm">
-                                <span className="text-foreground">{result.language}</span>
-                                <span className="text-foreground">{result.wpm == null ? "—" : `${result.wpm.toFixed(1)} wpm`}</span>
-                                <span className="text-foreground">{result.accuracy == null ? "—" : `${result.accuracy.toFixed(1)}%`}</span>
-                                <time dateTime={result.created_at} className="text-foreground text-xs">
-                                    {new Date(result.created_at).toLocaleDateString("en-US", { timeZone: "UTC" })}
+                            <li key={result.id} className="grid grid-cols-2 sm:grid-cols-4 items-center gap-2 bg-card px-4 py-3 text-sm">
+                                <span className="text-foreground">{languageLabel(result.language)}</span>
+                                <span className="tabular-nums text-vscode-blue">{formatWpm(result.wpm)} wpm</span>
+                                <span className="tabular-nums text-foreground">{formatAccuracy(result.accuracy)}</span>
+                                <time dateTime={result.created_at} className="text-xs tabular-nums text-muted-foreground">
+                                    {formatDate(result.created_at)}
                                 </time>
                             </li>
                         ))}
                     </ul>
                 )}
-            </section>
-        </main>
+            </Section>
+        </PageShell>
     );
 }
