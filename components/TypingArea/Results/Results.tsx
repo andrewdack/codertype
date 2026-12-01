@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { State, WPMpoint } from "@/hooks/useEngine";
-import { Language } from "@/lib/snippets";
+import { LABELS, Language } from "@/lib/snippets";
+import { resultMode } from "@/lib/format";
 import { TypingSettings } from "@/components/TypingSettingsSelector";
 import { supabase } from "@/lib/supabase/client";
 import StatChart from "./StatChart";
@@ -167,14 +168,12 @@ export default function Results({
     if (state !== "finish") return null;
 
     const timeSec = durationMilliseconds / 1000;
-    const mode = settings.type === "time"
-        ? (settings.time === "inf" ? "infinite" : `${settings.time}s`)
-        : settings.length;
+    const mode = resultMode({ mode: settings.type, time: settings.time, length: settings.length });
     const modeLabel = settings.type === "time" ? `time ${mode}` : mode;
 
     return (
         <div className="w-full flex flex-col gap-10">
-            {/* placeholder for graph*/}
+            
             <div className="w-full bg-card h-60 rounded-md">
                 <StatChart statHistory={wpmHistory} />
             </div>
@@ -221,7 +220,7 @@ export default function Results({
                     />
                     <SecondaryStat
                         label="language"
-                        value={language}
+                        value={LABELS[language]}
                         className="text-right"
                     />
                 </div>
