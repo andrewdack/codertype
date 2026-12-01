@@ -10,7 +10,7 @@ import {
     dark,
     nightOwl,
 } from "react-syntax-highlighter/dist/esm/styles/hljs";
-import { CaretUp, CaretDown, Palette } from "@phosphor-icons/react";
+import { ChevronDown, ChevronUp, Palette } from "lucide-react";
 import { useRef, useState, useEffect, CSSProperties, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { DEFAULT_SETTINGS, type ThemeName } from "@/lib/settings/schema";
@@ -112,12 +112,12 @@ export default function ThemeSelector({
                 className="inline-flex items-center gap-1 rounded leading-none hover:text-foreground transition-colors"
                 onClick={() => setOpen(!open)}
             >
-                <Palette weight="thin" className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                <Palette strokeWidth={1.5} className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden />
                 <span className="hidden sm:inline">{selectedThemeName}</span>
                 {open ? (
-                    <CaretDown weight="thin" className="w-3 h-3 sm:w-4 sm:h-4" />
+                    <ChevronDown strokeWidth={1.5} className="w-3 h-3 sm:w-4 sm:h-4" aria-hidden />
                 ) : (
-                    <CaretUp weight="thin" className="w-3 h-3 sm:w-4 sm:h-4" />
+                    <ChevronUp strokeWidth={1.5} className="w-3 h-3 sm:w-4 sm:h-4" aria-hidden />
                 )}
             </button>
         </div>

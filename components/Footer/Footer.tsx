@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Envelope, GithubLogo, Info, Keyboard, ShieldCheck } from "@phosphor-icons/react/dist/ssr";
+import { Github, Info, Keyboard, Mail, ShieldCheck } from "lucide-react";
 import ThemeSelector from "./ThemeSelector";
 import { useSetting } from "@/lib/settings";
 import { useTestRunning } from "@/lib/test-activity";
@@ -14,8 +14,8 @@ const LINKS = [
     { href: "/about", label: "about", icon: Info },
     { href: "/about#keybinds", label: "shortcuts", icon: Keyboard },
     { href: "/about#privacy", label: "privacy", icon: ShieldCheck },
-    { href: "mailto:dackcodes@gmail.com", label: "contact", icon: Envelope },
-    { href: "https://github.com/andrewdack/codertype", label: "github", icon: GithubLogo, external: true },
+    { href: "mailto:dackcodes@gmail.com", label: "contact", icon: Mail },
+    { href: "https://github.com/andrewdack/codertype", label: "github", icon: Github, external: true },
 ];
 
 export default function Footer() {
@@ -39,7 +39,7 @@ export default function Footer() {
                             className={LINK}
                             {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
                         >
-                            <Icon weight="thin" className={ICON} />
+                            <Icon strokeWidth={1.5} className={ICON} aria-hidden />
                             <span className="hidden md:inline">{label}</span>
                         </Link>
                     ))}
