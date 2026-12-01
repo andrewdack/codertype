@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Crown, Keyboard, LogOut, Settings, SquareTerminal, User } from "lucide-react";
+import { Crown, Info, Keyboard, LogOut, Settings, SquareTerminal, User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
@@ -99,6 +99,9 @@ export default function Navbar() {
                         </NavIcon>
                         <NavIcon href="/leaderboard" label="leaderboard" active={isActive(pathname, "/leaderboard")}>
                             <Crown className={ICON} strokeWidth={ICON_STROKE} />
+                        </NavIcon>
+                        <NavIcon href="/about" label="about" active={isActive(pathname, "/about")}>
+                            <Info className={ICON} strokeWidth={ICON_STROKE} />
                         </NavIcon>
                         <NavIcon href="/settings" label="settings" active={isActive(pathname, "/settings")}>
                             <Settings className={ICON} strokeWidth={ICON_STROKE} />
