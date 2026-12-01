@@ -3,6 +3,8 @@
 import { type FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
+import { TextField } from "@/components/ui/text-field";
+import { Button } from "@/components/ui/button";
 
 export default function UpdatePasswordForm() {
     const router = useRouter();
@@ -22,32 +24,30 @@ export default function UpdatePasswordForm() {
             }
             router.replace("/account");
         } catch {
-            setError("Couldn’t update your password. Try again.");
+            setError("couldn’t update your password. try again.");
         } finally {
             setPending(false);
         }
     }
 
     return (
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-            <label htmlFor="new-password" className="text-xs text-foreground">new password</label>
-            <input
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <TextField
                 id="new-password"
+                label="new password"
+                hint="use at least 8 characters"
                 name="password"
                 type="password"
                 autoComplete="new-password"
-                aria-describedby="new-password-hint"
                 required
                 minLength={8}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
-                className="rounded-lg bg-card px-4 py-3 text-sm text-foreground focus-visible:outline-vscode-blue"
             />
-            <p id="new-password-hint" className="text-xs text-foreground">Use at least 8 characters.</p>
             {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-            <button type="submit" disabled={pending} className="cursor-pointer rounded-lg bg-primary px-4 py-3 font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+            <Button type="submit" disabled={pending} className="mt-1">
                 {pending ? "updating…" : "update password"}
-            </button>
+            </Button>
         </form>
     );
 }
