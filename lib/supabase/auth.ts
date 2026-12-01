@@ -61,5 +61,5 @@ export async function requestPasswordReset(email: string) {
 
 // sign out
 export async function signOutUser() {
-    return supabase.auth.signOut();
+    return supabase.auth.signOut({ scope: "local" });
 }
