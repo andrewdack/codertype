@@ -62,7 +62,7 @@ export default function CodeTypingArea({
 
     return (
         <AnimatePresence>
-            <div className="relative rounded-md focus-within:ring-1 focus-within:ring-ring font-mono text-md sm:text-lg md:text-xl lg:text-2xl xl:text-3xl w-full">
+            <div data-typing-area className="relative rounded-md outline-none focus-within:outline-none focus-within:ring-0 font-mono text-base sm:text-lg md:text-xl lg:text-2xl xl:text-3xl w-full">
                 <div className="flex overflow-x-auto pr-2 pb-3 sm:pr-3 md:pr-4 md:pb-4 w-full">
                     <LineNumbers
                         lineCount={VISIBLE_LINES}
@@ -105,9 +105,9 @@ export default function CodeTypingArea({
                     </motion.div>
                 </div>
                 <textarea
-                    aria-label="Type the displayed code"
+                    aria-label="type the displayed code"
                     defaultValue={INPUT_MARKER}
-                    className="absolute inset-x-0 top-0 h-[calc(100%_-_0.75rem)] w-full resize-none opacity-0"
+                    className="absolute inset-x-0 top-0 h-[calc(100%_-_0.75rem)] w-full resize-none opacity-0 outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0"
                     autoCapitalize="off"
                     autoComplete="off"
                     autoCorrect="off"
@@ -134,7 +134,7 @@ export default function CodeTypingArea({
                 />
                 {state === "start" && !focused && (
                     <p className="pointer-events-none absolute inset-x-0 -bottom-6 text-center text-xs text-muted-foreground">
-                        Select the code area to start typing
+                        click the code to start typing
                     </p>
                 )}
             </div>
