@@ -18,6 +18,15 @@ function nothingFocused() {
     return !active || active === document.body;
 }
 
+function typingAreaFocused() {
+    return document.activeElement?.closest("[data-typing-area]") != null;
+}
+
+/** A pill or other button keeps focus after a click; typing should still reach the code. */
+function buttonFocused() {
+    return document.activeElement instanceof HTMLButtonElement;
+}
+
 /**
  * Keyboard flow for the typing page: quick restart (tab/esc), enter for the
  * next test on results, any key refocuses the code, caps lock detection.
@@ -44,7 +53,9 @@ export function useTestShortcuts({ quickRestart, finished, onRestart, onRepeat, 
             if (event.defaultPrevented || document.querySelector('[role="dialog"]')) return;
             const modified = event.metaKey || event.ctrlKey || event.altKey;
 
-            if (restartKey && event.key === restartKey && !modified && !event.shiftKey) {
+            // Tab only restarts from the test itself, so it still moves focus between controls.
+            const restartAllowed = restartKey !== "Tab" || nothingFocused() || typingAreaFocused();
+            if (restartKey && event.key === restartKey && !modified && !event.shiftKey && restartAllowed) {
                 event.preventDefault();
                 handlers.current.onRestart();
                 return;
@@ -55,7 +66,9 @@ export function useTestShortcuts({ quickRestart, finished, onRestart, onRepeat, 
                 return;
             }
             // Any printable key refocuses the code; the key itself still lands in the textarea.
-            if (!finished && !modified && (event.key.length === 1 || event.key === "Enter") && nothingFocused()) {
+            const printable = event.key.length === 1 || event.key === "Enter";
+            const fromButton = buttonFocused() && event.key.length === 1 && event.key !== " ";
+            if (!finished && !modified && printable && (nothingFocused() || fromButton)) {
                 document.querySelector<HTMLTextAreaElement>("[data-typing-area] textarea")?.focus();
             }
         }
