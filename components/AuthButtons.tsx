@@ -15,7 +15,8 @@ export default function AuthButtons() {
         setError(false);
         try {
             const signIn = provider === "google" ? signInWithGoogle : signInWithGithub;
-            const { error } = await signIn(safeNextPath(new URLSearchParams(window.location.search).get("next")));
+            const next = new URLSearchParams(window.location.search).get("next");
+            const { error } = await signIn(next ? safeNextPath(next) : undefined);
             if (error) throw error;
         } catch {
             setError(true);
