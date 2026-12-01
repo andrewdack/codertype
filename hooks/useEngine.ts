@@ -34,13 +34,15 @@ type Run = Typing & {
     startedAt: number;
     timeMs: number;
     history: WPMpoint[];
+    /** True when this run replays the previous run's snippet. */
+    repeated: boolean;
 };
 
-function newRun(config: string, snippet: Snippet): Run {
+function newRun(config: string, snippet: Snippet, repeated = false): Run {
     return {
         config, snippet, words: snippet.code, lastSnippet: snippet,
         state: "start", typed: "", totalTyped: 0, totalErrors: 0,
-        startedAt: 0, timeMs: 0, history: [],
+        startedAt: 0, timeMs: 0, history: [], repeated,
     };
 }
 
@@ -103,6 +105,11 @@ export default function useEngine(
 
     function restart() {
         setRun(newRun(config, pickSnippet(pool, run.snippet)));
+    }
+
+    /** Starts over on the same snippet. */
+    function repeat() {
+        setRun(newRun(config, run.snippet, true));
     }
 
     const finish = useCallback(() => {
@@ -202,6 +209,8 @@ export default function useEngine(
         totalTyped: run.totalTyped,
         finish,
         restart,
+        repeat,
+        repeated: run.repeated,
         snippet: run.snippet,
         bracketPairs,
         autoCompleteBrackets,
