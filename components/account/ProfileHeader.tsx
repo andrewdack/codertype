@@ -1,7 +1,4 @@
-import Link from "next/link";
-import { Settings } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-shell";
-import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import { daysAgo, localDate } from "./options";
 
@@ -24,13 +21,6 @@ export function ProfileHeader({ username, joined }: { username: string; joined: 
                     <span tabIndex={0} className="rounded">joined {localDate(joined, { day: "numeric", month: "short", year: "numeric" })}</span>
                 </Tooltip>
             )}
-            actions={
-                <Tooltip content="settings">
-                    <Button asChild variant="ghost" size="icon" aria-label="settings">
-                        <Link href="/settings"><Settings strokeWidth={1.5} /></Link>
-                    </Button>
-                </Tooltip>
-            }
         />
     );
 }
