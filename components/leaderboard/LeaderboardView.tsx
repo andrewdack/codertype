@@ -98,7 +98,7 @@ export function LeaderboardView() {
     );
 
     return (
-        <PageShell width="wide" className="max-w-6xl">
+        <PageShell>
             <PageHeader title="leaderboard" subtitle="best result per user, ranked by wpm then accuracy" />
 
             <div className="grid items-start gap-8 lg:grid-cols-[12rem_minmax(0,1fr)]">

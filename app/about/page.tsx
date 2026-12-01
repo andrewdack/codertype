@@ -39,7 +39,7 @@ export default function AboutPage() {
         <PageShell>
             <PageHeader title="about" subtitle="minimalist typing practice for programmers" />
 
-            <Section title="what it is">
+            <Section className="max-w-2xl" title="what it is">
                 <p className="text-sm leading-relaxed text-muted-foreground">
                     codertype is a typing test for code. instead of random words you type real snippets, with
                     brackets, operators, indentation and newlines, so you get faster at the keys you actually use
@@ -48,7 +48,7 @@ export default function AboutPage() {
                 </p>
             </Section>
 
-            <Section title="typing code">
+            <Section className="max-w-2xl" title="typing code">
                 <ul className="flex list-disc flex-col gap-2 pl-5 text-sm leading-relaxed text-muted-foreground marker:text-faint">
                     <li>leading indentation is filled in for you after a newline, so it never counts as typed characters.</li>
                     <li>at the end of a line only <Kbd>enter</Kbd> moves on. any other key there is an error and the caret stays put.</li>
@@ -57,7 +57,7 @@ export default function AboutPage() {
                 </ul>
             </Section>
 
-            <Section title="stats">
+            <Section className="max-w-2xl" title="stats">
                 <dl className="flex flex-col gap-3">
                     {STATS.map(([term, description]) => (
                         <Definition key={term} term={term}>{description}</Definition>
@@ -69,7 +69,7 @@ export default function AboutPage() {
                 </p>
             </Section>
 
-            <Section title="languages">
+            <Section className="max-w-2xl" title="languages">
                 <ul className="flex flex-wrap gap-2">
                     {LANGUAGES.map((language) => (
                         <li key={language} className="rounded-md bg-card px-3 py-1.5 text-sm text-foreground">
@@ -79,7 +79,7 @@ export default function AboutPage() {
                 </ul>
             </Section>
 
-            <Section title="keybinds" id="keybinds">
+            <Section className="max-w-2xl" title="keybinds" id="keybinds">
                 <dl className="flex flex-col gap-3">
                     {KEYBINDS.map(({ keys, action }) => (
                         <div key={action} className="grid gap-1 sm:grid-cols-[12rem_1fr] sm:gap-4">
@@ -102,7 +102,7 @@ export default function AboutPage() {
                 </dl>
             </Section>
 
-            <Section title="privacy" id="privacy">
+            <Section className="max-w-2xl" title="privacy" id="privacy">
                 <p className="text-sm leading-relaxed text-muted-foreground">
                     an account stores your email and the results you finish while signed in (wpm, accuracy,
                     language, mode, duration). your username and best results are shown on the public leaderboard.
@@ -110,7 +110,7 @@ export default function AboutPage() {
                 </p>
             </Section>
 
-            <Section title="contact">
+            <Section className="max-w-2xl" title="contact">
                 <p className="text-sm leading-relaxed text-muted-foreground">
                     found a bug or want a language or snippet added? open an issue on{" "}
                     <TextLink href="https://github.com/andrewdack/codertype/issues" target="_blank" rel="noreferrer">github</TextLink>{" "}

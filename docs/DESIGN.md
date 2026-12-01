@@ -36,7 +36,7 @@ Radii: `rounded-lg` (10px) for buttons, inputs, cards, menus. `rounded-md` for p
 
 | file | exports | notes |
 | --- | --- | --- |
-| `page-shell.tsx` | `PageShell({ width: "narrow" \| "default" \| "wide", center })`, `PageHeader({ title, subtitle, actions })`, `Section({ title, description, actions, id })`, `SectionHeading` | `narrow` = auth (`max-w-sm`), `default` = content (`max-w-2xl`), `wide` = test (`max-w-360`). One `PageHeader` (h1) per page. |
+| `page-shell.tsx` | `PageShell({ width: "narrow" \| "default" \| "wide", center })`, `PageHeader({ title, subtitle, actions })`, `Section({ title, description, actions, id })`, `SectionHeading` | `narrow` = auth (`max-w-sm`), `default` = content pages: about, settings, account, leaderboard (`max-w-4xl`; keep prose inside it at `max-w-2xl`), `wide` = test (`max-w-360`). One `PageHeader` (h1) per page. |
 | `button.tsx` | `Button({ variant: primary \| secondary \| ghost \| link \| destructive, size: default \| sm \| icon \| inline, asChild })` | defaults to `type="button"`, so pass `type="submit"` in forms |
 | `text-field.tsx` | `TextField({ label, hint, error, ...input })`, `Input` | wires up the label, `aria-invalid` and `aria-describedby` |
 | `divider.tsx` | `Divider({ label? })` | the `or` divider |

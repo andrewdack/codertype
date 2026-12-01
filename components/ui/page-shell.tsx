@@ -3,8 +3,8 @@ import { cn } from "@/lib/utils";
 const WIDTHS = {
     /** auth forms */
     narrow: "max-w-sm",
-    /** leaderboard, account, settings */
-    default: "max-w-2xl",
+    /** about, leaderboard, account, settings */
+    default: "max-w-4xl",
     /** typing test; matches navbar/footer */
     wide: "max-w-360",
 } as const;

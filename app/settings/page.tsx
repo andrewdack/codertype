@@ -180,7 +180,7 @@ export default function SettingsPage() {
     }
 
     return (
-        <PageShell className="max-w-4xl">
+        <PageShell>
             <PageHeader
                 title="settings"
                 subtitle="saved in this browser"
