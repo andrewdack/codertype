@@ -149,7 +149,7 @@ export function LeaderboardView() {
                         </>
                     )}
 
-                    <MyRankNote token={token} status={myRank?.status} hasEntry={!!mine} />
+                    {!unsupported && <MyRankNote token={token} status={myRank?.status} hasEntry={!!mine} />}
                 </section>
             </div>
         </PageShell>

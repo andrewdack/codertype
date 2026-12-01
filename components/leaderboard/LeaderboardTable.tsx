@@ -58,7 +58,7 @@ function EntryCells({ entry, now, mine, action }: {
                 </div>
                 <span className="block truncate text-xs text-muted-foreground md:hidden">
                     {language} · {entry.mode}
-                    <span className="sm:hidden"> · <DateText value={entry.created_at} now={now} /></span>
+                    {entry.created_at && <span className="sm:hidden"> · <DateText value={entry.created_at} now={now} /></span>}
                 </span>
             </TableCell>
             <TableCell numeric>
