@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LABELS, LANGUAGES, type Language } from "@/lib/snippets";
+import { LABELS, LANGUAGES, type Language } from "@/lib/languages";
+import { RESULT_MODES, formatAccuracy, formatWpm, languageLabel } from "@/lib/format";
+import { PageHeader, PageShell } from "@/components/ui/page-shell";
+import { SegmentedControl, type SegmentedOption } from "@/components/ui/segmented-control";
+import { SkeletonRows } from "@/components/ui/skeleton";
+import { EmptyState, ErrorState } from "@/components/ui/states";
+import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/ui/table";
 
 type Entry = {
     username: string;
@@ -17,34 +23,18 @@ const RANK_COLORS: Record<number, string> = {
     3: "text-amber-600",
 };
 
-const MODES = ["15s", "30s", "60s", "120s", "infinite", "short", "medium", "long"];
+const LANGUAGE_OPTIONS: SegmentedOption<Language | null>[] = [
+    { value: null, label: "all languages" },
+    ...LANGUAGES.map((value) => ({ value, label: LABELS[value] })),
+];
 
-function FilterPill({
-    label,
-    active,
-    onClick,
-}: {
-    label: string;
-    active: boolean;
-    onClick: () => void;
-}) {
-    return (
-        <button
-            onClick={onClick}
-            aria-pressed={active}
-            className={`px-3 py-1 rounded-md text-xs transition-colors cursor-pointer ${
-                active
-                    ? "bg-card text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-            }`}
-        >
-            {label}
-        </button>
-    );
-}
+const MODE_OPTIONS: SegmentedOption<string | null>[] = [
+    { value: null, label: "all modes" },
+    ...RESULT_MODES.map((value) => ({ value, label: value })),
+];
 
 export default function LeaderboardPage() {
-    const [language, setLanguage] = useState<string | null>(null);
+    const [language, setLanguage] = useState<Language | null>(null);
     const [mode, setMode] = useState<string | null>(null);
     const [attempt, setAttempt] = useState(0);
     const [response, setResponse] = useState<{ key: string; entries?: Entry[] }>();
@@ -77,75 +67,53 @@ export default function LeaderboardPage() {
     }, [query, requestKey]);
 
     return (
-        <main className="flex-1 flex justify-center px-4 sm:px-6 py-10">
-            <div className="w-full min-w-0 max-w-2xl flex flex-col gap-8">
-                <div className="flex flex-col gap-1">
-                    <h1 className="text-3xl font-bold text-vscode-blue">leaderboard</h1>
-                    <p className="text-muted-foreground text-sm">
-                        best result per user for the selected filters
-                    </p>
-                </div>
+        <PageShell>
+            <PageHeader title="leaderboard" subtitle="best result per user for the selected filters" />
 
-                {/* filters */}
-                <div className="flex flex-col gap-3">
-                    <div className="flex flex-wrap gap-1">
-                        <FilterPill label="all languages" active={language === null} onClick={() => setLanguage(null)} />
-                        {LANGUAGES.map((l) => (
-                            <FilterPill key={l} label={LABELS[l]} active={language === l} onClick={() => setLanguage(l)} />
-                        ))}
-                    </div>
-                    <div className="flex flex-wrap gap-1">
-                        <FilterPill label="all modes" active={mode === null} onClick={() => setMode(null)} />
-                        {MODES.map((m) => (
-                            <FilterPill key={m} label={m} active={mode === m} onClick={() => setMode(m)} />
-                        ))}
-                    </div>
-                </div>
-
-                {!currentResponse ? (
-                    <p role="status" className="py-6 text-center text-sm text-muted-foreground">loading…</p>
-                ) : !entries ? (
-                    <div className="flex items-center justify-center gap-3 py-6 text-sm">
-                        <p role="alert">couldn’t load the leaderboard</p>
-                        <button className="underline" onClick={() => setAttempt((value) => value + 1)}>retry</button>
-                    </div>
-                ) : entries.length === 0 ? (
-                    <p className="py-6 text-center text-sm text-muted-foreground">no results for these filters</p>
-                ) : (
-                    <table className="w-full table-fixed text-left text-sm">
-                        <caption className="sr-only">Ranked typing results</caption>
-                        <thead className="text-xs text-muted-foreground">
-                            <tr>
-                                <th scope="col" className="w-9 px-2 py-2 sm:w-12">#</th>
-                                <th scope="col" className="px-2 py-2">user</th>
-                                <th scope="col" className="w-14 px-2 py-2 text-right sm:w-20">wpm</th>
-                                <th scope="col" className="w-20 px-2 py-2 text-right">accuracy</th>
-                                <th scope="col" className="hidden w-28 px-2 py-2 text-right sm:table-cell">language</th>
-                                <th scope="col" className="hidden w-20 px-2 py-2 text-right sm:table-cell">mode</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {entries.map((entry, index) => {
-                                const rank = index + 1;
-                                const label = LABELS[entry.language] ?? entry.language;
-                                return (
-                                    <tr key={`${entry.username}-${rank}`} className="border-t border-border bg-card">
-                                        <td className={`px-2 py-3 font-bold tabular-nums ${RANK_COLORS[rank] ?? "text-muted-foreground"}`}>{rank}</td>
-                                        <td className="px-2 py-3">
-                                            <span className="block truncate font-medium">{entry.username}</span>
-                                            <span className="block text-xs text-muted-foreground sm:hidden">{label} · {entry.mode}</span>
-                                        </td>
-                                        <td className="px-2 py-3 text-right font-bold tabular-nums text-vscode-blue">{Math.floor(entry.wpm)}</td>
-                                        <td className="px-2 py-3 text-right tabular-nums text-muted-foreground">{entry.accuracy.toFixed(1)}%</td>
-                                        <td className="hidden px-2 py-3 text-right text-muted-foreground sm:table-cell">{label}</td>
-                                        <td className="hidden px-2 py-3 text-right text-muted-foreground sm:table-cell">{entry.mode}</td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                )}
+            <div className="flex flex-col gap-3">
+                <SegmentedControl label="language" options={LANGUAGE_OPTIONS} value={language} onChange={setLanguage} />
+                <SegmentedControl label="mode" options={MODE_OPTIONS} value={mode} onChange={setMode} />
             </div>
-        </main>
+
+            {!currentResponse ? (
+                <SkeletonRows rows={8} />
+            ) : !entries ? (
+                <ErrorState message="couldn’t load the leaderboard" onRetry={() => setAttempt((value) => value + 1)} />
+            ) : entries.length === 0 ? (
+                <EmptyState title="no results for these filters" description="finish a test while signed in to claim a spot" />
+            ) : (
+                <Table caption="ranked typing results">
+                    <TableHead>
+                        <tr>
+                            <TableHeaderCell className="w-9 sm:w-12">#</TableHeaderCell>
+                            <TableHeaderCell>user</TableHeaderCell>
+                            <TableHeaderCell numeric className="w-14 sm:w-20">wpm</TableHeaderCell>
+                            <TableHeaderCell numeric className="w-20">accuracy</TableHeaderCell>
+                            <TableHeaderCell numeric className="hidden w-28 sm:table-cell">language</TableHeaderCell>
+                            <TableHeaderCell numeric className="hidden w-20 sm:table-cell">mode</TableHeaderCell>
+                        </tr>
+                    </TableHead>
+                    <TableBody>
+                        {entries.map((entry, index) => {
+                            const rank = index + 1;
+                            const label = languageLabel(entry.language);
+                            return (
+                                <TableRow key={`${entry.username}-${rank}`}>
+                                    <TableCell className={`font-bold tabular-nums ${RANK_COLORS[rank] ?? "text-muted-foreground"}`}>{rank}</TableCell>
+                                    <TableCell>
+                                        <span className="block truncate font-medium">{entry.username}</span>
+                                        <span className="block text-xs text-muted-foreground sm:hidden">{label} · {entry.mode}</span>
+                                    </TableCell>
+                                    <TableCell numeric className="font-bold text-vscode-blue">{formatWpm(entry.wpm)}</TableCell>
+                                    <TableCell numeric className="text-muted-foreground">{formatAccuracy(entry.accuracy)}</TableCell>
+                                    <TableCell numeric className="hidden text-muted-foreground sm:table-cell">{label}</TableCell>
+                                    <TableCell numeric className="hidden text-muted-foreground sm:table-cell">{entry.mode}</TableCell>
+                                </TableRow>
+                            );
+                        })}
+                    </TableBody>
+                </Table>
+            )}
+        </PageShell>
     );
 }
