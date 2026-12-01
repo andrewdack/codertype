@@ -3,7 +3,7 @@
 import React, { useEffect, useCallback, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "@phosphor-icons/react";
-import { Language, LANGUAGES, LANGUAGE_ICONS as ICONS } from "@/lib/snippets";
+import { LABELS, Language, LANGUAGES, LANGUAGE_ICONS as ICONS } from "@/lib/snippets";
 
 interface LanguageModalProps {
     isOpen: boolean;
@@ -111,7 +111,7 @@ export default function LanguageModal({
                                                           : "var(--muted-foreground)"
                                                 }
                                             />
-                                            <span className="text-sm">{lang}</span>
+                                            <span className="text-sm">{LABELS[lang]}</span>
                                         </button>
                                     </li>
                                 );

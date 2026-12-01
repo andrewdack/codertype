@@ -21,8 +21,9 @@ import {
 } from "@devicon/react";
 import { ComponentType } from "react";
 
-export const LANGUAGES = ["javascript", "python", "java", "ruby", "cpp", "csharp", "rust", "swift", "go"] as const;
-export type Language = typeof LANGUAGES[number];
+import { LANGUAGES, LABELS, type Language } from "@/lib/languages";
+
+export { LANGUAGES, LABELS, type Language };
 
 export type Difficulty = "easy" | "medium" | "hard";
 
@@ -39,18 +40,6 @@ export const LANGUAGE_ICONS: Record<Language, Icon> = {
     rust: RustOriginalIcon,
     swift: SwiftPlainIcon,
     go: GoPlainIcon,
-};
-
-export const LABELS: Record<Language, string> = {
-    javascript: "JavaScript",
-    python: "Python",
-    java: "Java",
-    ruby: "Ruby",
-    cpp: "C++",
-    csharp: "C#",
-    rust: "Rust",
-    swift: "Swift",
-    go: "Go",
 };
 
 export type Length = "short" | "medium" | "long";
