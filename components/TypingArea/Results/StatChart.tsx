@@ -19,12 +19,12 @@ const SERIES = [
     { key: "errors", label: "errors", swatch: "text-destructive" },
 ] as const;
 
-function ErrorMark({ cx, cy }: { cx?: number; cy?: number }) {
-    if (cx === undefined || cy === undefined) return null;
+function ErrorMark({ cx, cy, payload }: { cx?: number; cy?: number; payload?: { newErrors: number | null } }) {
+    if (!payload?.newErrors || !Number.isFinite(cx) || !Number.isFinite(cy)) return <g />;
     const r = 3.5;
     return (
         <path
-            d={`M${cx - r},${cy - r}L${cx + r},${cy + r}M${cx + r},${cy - r}L${cx - r},${cy + r}`}
+            d={`M${cx! - r},${cy! - r}L${cx! + r},${cy! + r}M${cx! + r},${cy! - r}L${cx! - r},${cy! + r}`}
             stroke="var(--destructive)"
             strokeWidth={1.5}
         />
@@ -71,7 +71,7 @@ export default function StatChart({ statHistory }: { statHistory: WPMpoint[] }) 
                             {...AXIS}
                             width={24}
                             allowDecimals={false}
-                            domain={[0, (max: number) => Math.max(1, max)]}
+                            domain={[0, (max: number) => Math.max(2, max + 1)]}
                         />
                         <Tooltip
                             cursor={{ stroke: "var(--faint)" }}
