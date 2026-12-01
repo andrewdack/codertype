@@ -78,7 +78,9 @@ export default function CodeTypingArea({
                 style={fontSize !== undefined ? { fontSize: `min(${fontSize}rem, 6.5vw)`, lineHeight: 1.5 } : undefined}
                 className={`relative rounded-md outline-none focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus-within:outline-none focus-within:ring-0 font-mono w-full ${fontSize === undefined ? "text-base sm:text-lg md:text-xl lg:text-2xl xl:text-3xl" : ""}`}
             >
-                <div className="flex overflow-x-auto pr-2 pb-3 sm:pr-3 md:pr-4 md:pb-4 w-full">
+                <div
+                    className={`flex overflow-x-auto pr-2 pb-3 sm:pr-3 md:pr-4 md:pb-4 w-full transition-[filter,opacity] duration-150 ${state !== "finish" && !focused ? "blur-[3px] opacity-50" : ""}`}
+                >
                     {showLineNumbers && (
                         <LineNumbers
                             lineCount={VISIBLE_LINES}
@@ -153,10 +155,12 @@ export default function CodeTypingArea({
                     onDrop={(event) => event.preventDefault()}
                 />
                 {state !== "finish" && !focused && (
-                    <p className="pointer-events-none absolute inset-x-0 -bottom-7 text-center text-xs text-muted-foreground">
-                        <span className="sm:hidden">tap the code to start typing</span>
-                        <span className="hidden sm:inline">click here or press any key to focus</span>
-                    </p>
+                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                        <p className="text-sm sm:text-base text-foreground">
+                            <span className="sm:hidden">tap here to start typing</span>
+                            <span className="hidden sm:inline">click here or press any key to focus</span>
+                        </p>
+                    </div>
                 )}
             </div>
         </AnimatePresence>
