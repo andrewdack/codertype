@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import Timer from "@/components/TypingArea/Timer";
 import RestartButton from "@/components/TypingArea/RestartButton";
 import FinishButton from "@/components/TypingArea/FinishButton";
-import NextButton from "@/components/TypingArea/NextButton";
 import Results from "@/components/TypingArea/Results/Results";
 import CodeTypingArea from "@/components/TypingArea/CodeTypingArea";
 import LanguageSelectorButton from "@/components/TypingArea/LanguageSelector";
@@ -14,11 +13,12 @@ import { getTheme } from "@/components/Footer/ThemeSelector";
 import { AnimatePresence, motion } from "framer-motion";
 import TypingSettingsSelector, { TypingSettings } from "@/components/TypingSettingsSelector";
 import { Toggle } from "@/components/ui/toggle";
-import { Kbd } from "@/components/ui/kbd";
 import { useSettings } from "@/lib/settings";
 import { useReportTestRunning } from "@/lib/test-activity";
 import { formatAccuracy, formatWpm } from "@/lib/format";
 import { playErrorSound, playKeySound } from "@/lib/sound";
+import { useTestShortcuts } from "@/hooks/useTestShortcuts";
+import ShortcutHints from "@/components/ShortcutHints";
 
 import * as stats from "@/utils/stats";
 
@@ -55,6 +55,8 @@ export default function Home() {
         errors,
         totalTyped,
         restart,
+        repeat,
+        repeated,
         finish,
         snippet,
         bracketPairs,
@@ -78,20 +80,21 @@ export default function Home() {
         setRestartCount((c) => c + 1);
     }, [restart]);
 
-    useEffect(() => {
-        if (preferences.quickRestart === "off") return;
-        const triggerKey = preferences.quickRestart === "tab" ? "Tab" : "Escape";
-        function handleKeyDown(event: KeyboardEvent) {
-            if (event.key !== triggerKey || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-            if (document.querySelector('[role="dialog"]')) return;
-            event.preventDefault();
-            handleRestart();
-        }
-        window.addEventListener("keydown", handleKeyDown);
-        return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [preferences.quickRestart, handleRestart]);
+    const handleRepeat = useCallback(() => {
+        repeat();
+        setRestartCount((c) => c + 1);
+    }, [repeat]);
 
     const isFinished = state === "finish";
+    const [capsLock, setCapsLock] = useState(false);
+
+    useTestShortcuts({
+        quickRestart: preferences.quickRestart,
+        finished: isFinished,
+        onRestart: handleRestart,
+        onRepeat: handleRepeat,
+        onCapsLock: setCapsLock,
+    });
     useReportTestRunning(state === "run" && preferences.focusMode);
 
     return (
@@ -148,6 +151,15 @@ export default function Home() {
                                             />
                                         </div>
                                     </div>
+                                    <div className="relative">
+                                    {capsLock && (
+                                        <p
+                                            role="status"
+                                            className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-md bg-card px-3 py-1.5 text-sm text-vscode-blue shadow-2xl"
+                                        >
+                                            caps lock
+                                        </p>
+                                    )}
                                     <AnimatePresence mode="wait">
                                         <motion.div
                                             key={snippet.id}
@@ -174,6 +186,7 @@ export default function Home() {
                                             />
                                         </motion.div>
                                     </AnimatePresence>
+                                    </div>
                                 </div>
                             </motion.div>
                         ) : (
@@ -185,7 +198,6 @@ export default function Home() {
                                 transition={{ duration: 0.15 }}
                             >
                                 <Results
-                                    state={state}
                                     errors={errors}
                                     accuracyPercentage={parseFloat(accuracyPercent.toFixed(2))}
                                     rawwpm={parseFloat(rawwpm.toFixed(2))}
@@ -195,6 +207,11 @@ export default function Home() {
                                     settings={settings}
                                     language={selectedLanguage}
                                     wpmHistory={wpmHistory}
+                                    code={words}
+                                    typed={typed}
+                                    repeated={repeated}
+                                    onNext={handleRestart}
+                                    onRepeat={handleRepeat}
                                 />
                             </motion.div>
                         )}
@@ -202,29 +219,19 @@ export default function Home() {
                 </div>
 
                 <div className="flex flex-col items-center gap-3">
-                    <div className="flex items-center">
-                        <AnimatePresence>
-                            {isFinished && (
-                                <NextButton key="next" onNext={handleRestart} />
-                            )}
-                        </AnimatePresence>
-                        <AnimatePresence mode="wait">
-                            <RestartButton key={restartCount} onRestart={handleRestart} />
-                        </AnimatePresence>
-                        <AnimatePresence>
-                            {settings.type === "time" && settings.time === "inf" && state === "run" && (
-                                <FinishButton key="finish" onFinish={finish} />
-                            )}
-                        </AnimatePresence>
-                    </div>
-                    {preferences.quickRestart !== "off" && (
-                        <p
-                            className={`flex items-center gap-1.5 text-xs text-muted-foreground transition-opacity duration-300 ${state === "run" ? "opacity-0" : "opacity-100"}`}
-                        >
-                            <Kbd>{preferences.quickRestart}</Kbd>
-                            <span>restart test</span>
-                        </p>
+                    {!isFinished && (
+                        <div className="flex items-center">
+                            <AnimatePresence mode="wait">
+                                <RestartButton key={restartCount} onRestart={handleRestart} />
+                            </AnimatePresence>
+                            <AnimatePresence>
+                                {settings.type === "time" && settings.time === "inf" && state === "run" && (
+                                    <FinishButton key="finish" onFinish={finish} />
+                                )}
+                            </AnimatePresence>
+                        </div>
                     )}
+                    <ShortcutHints hidden={state === "run"} finished={isFinished} />
                 </div>
             </main>
         </>

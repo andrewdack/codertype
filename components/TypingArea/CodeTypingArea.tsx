@@ -152,9 +152,10 @@ export default function CodeTypingArea({
                     onPaste={(event) => event.preventDefault()}
                     onDrop={(event) => event.preventDefault()}
                 />
-                {state === "start" && !focused && (
-                    <p className="pointer-events-none absolute inset-x-0 -bottom-6 text-center text-xs text-muted-foreground">
-                        click the code to start typing
+                {state !== "finish" && !focused && (
+                    <p className="pointer-events-none absolute inset-x-0 -bottom-7 text-center text-xs text-muted-foreground">
+                        <span className="sm:hidden">tap the code to start typing</span>
+                        <span className="hidden sm:inline">click here or press any key to focus</span>
                     </p>
                 )}
             </div>
