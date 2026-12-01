@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { cn } from "@/lib/utils";
 import Caret from "./Caret";
 import { State } from "@/hooks/useEngine";
+import type { CaretStyleOption, SmoothCaretOption } from "@/lib/settings/schema";
 
 interface TypingOverlayProps {
     code: string;
@@ -12,6 +13,9 @@ interface TypingOverlayProps {
     bracketPairs?: Map<number, number>;
     autoCompleteBrackets?: boolean;
     focused?: boolean;
+    caretStyle?: CaretStyleOption;
+    smoothCaret?: SmoothCaretOption;
+    blindMode?: boolean;
 }
 
 export default function TypingOverlay({
@@ -23,6 +27,9 @@ export default function TypingOverlay({
     bracketPairs = new Map(),
     autoCompleteBrackets = true,
     focused = true,
+    caretStyle = "line",
+    smoothCaret = "medium",
+    blindMode = false,
 }: TypingOverlayProps) {
     const endOffset = visibleLength !== undefined ? charOffset + visibleLength : code.length;
     const chars = code.split("").slice(charOffset, endOffset);
@@ -52,12 +59,19 @@ export default function TypingOverlay({
 
                     return (
                         <Fragment key={fullIndex}>
-                            {isCursor && <Caret blinking={state !== "run"} visible={focused} />}
+                            {isCursor && (
+                                <Caret
+                                    blinking={state !== "run"}
+                                    visible={focused}
+                                    style={caretStyle}
+                                    smooth={smoothCaret}
+                                />
+                            )}
                             {isNewline ? (
                                 // newline UI
                                 <span
                                     className={
-                                        isIncorrect
+                                        isIncorrect && !blindMode
                                             ? "text-red-400"
                                             : "text-transparent"
                                     }
@@ -70,9 +84,9 @@ export default function TypingOverlay({
                                 <span
                                     className={cn(
                                         "text-slate-700 opacity-75",
-                                        isCorrect &&
+                                        (isCorrect || (isIncorrect && blindMode)) &&
                                             "text-transparent",
-                                        isIncorrect &&
+                                        isIncorrect && !blindMode &&
                                             "bg-red-500/30 text-transparent",
                                         isAutoClosed &&
                                             "text-transparent",
@@ -84,7 +98,9 @@ export default function TypingOverlay({
                         </Fragment>
                     );
                 })}
-                {typed.length >= code.length && <Caret visible={focused} />}
+                {typed.length >= code.length && (
+                    <Caret visible={focused} style={caretStyle} smooth={smoothCaret} />
+                )}
             </code>
         </pre>
     );

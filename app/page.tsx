@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Timer from "@/components/TypingArea/Timer";
 import RestartButton from "@/components/TypingArea/RestartButton";
 import FinishButton from "@/components/TypingArea/FinishButton";
-import NextButton from "@/components/TypingArea/NextButton";
 import Results from "@/components/TypingArea/Results/Results";
 import CodeTypingArea from "@/components/TypingArea/CodeTypingArea";
 import LanguageSelectorButton from "@/components/TypingArea/LanguageSelector";
@@ -16,6 +15,10 @@ import TypingSettingsSelector, { TypingSettings } from "@/components/TypingSetti
 import { Toggle } from "@/components/ui/toggle";
 import { useSettings } from "@/lib/settings";
 import { useReportTestRunning } from "@/lib/test-activity";
+import { formatAccuracy, formatWpm } from "@/lib/format";
+import { playErrorSound, playKeySound } from "@/lib/sound";
+import { useTestShortcuts } from "@/hooks/useTestShortcuts";
+import ShortcutHints from "@/components/ShortcutHints";
 
 import * as stats from "@/utils/stats";
 
@@ -33,6 +36,17 @@ export default function Home() {
     const lengthFilter: Length | undefined =
         settings.type === "length" ? settings.length : undefined;
 
+    const handleKeyFeedback = useCallback(
+        ({ correct }: { correct: boolean }) => {
+            if (!correct && preferences.soundOnError) {
+                playErrorSound(preferences.soundVolume);
+            } else if (preferences.soundOnClick !== "off") {
+                playKeySound(preferences.soundOnClick, preferences.soundVolume);
+            }
+        },
+        [preferences.soundOnClick, preferences.soundOnError, preferences.soundVolume],
+    );
+
     const {
         state,
         words,
@@ -41,6 +55,8 @@ export default function Home() {
         errors,
         totalTyped,
         restart,
+        repeat,
+        repeated,
         finish,
         snippet,
         bracketPairs,
@@ -48,20 +64,38 @@ export default function Home() {
         backspace,
         durationMilliseconds,
         wpmHistory
-    } = useEngine(selectedLanguage, timerMode, countdownSeconds, lengthFilter, autoCompleteBrackets);
+    } = useEngine(selectedLanguage, timerMode, countdownSeconds, lengthFilter, autoCompleteBrackets, {
+        stopOnError: preferences.stopOnError,
+        confidenceMode: preferences.confidenceMode,
+        onKeyFeedback: handleKeyFeedback,
+    });
 
     const accuracyPercent = stats.calculateAccuracyPercentage(errors, totalTyped);
 
     const rawwpm = stats.calculateRawWPM(totalTyped, durationMilliseconds);
     const adjwpm = accuracyPercent < 50 ? 0 : stats.calculateAdjustedWPM(rawwpm, accuracyPercent);
 
-    function handleRestart() {
+    const handleRestart = useCallback(() => {
         restart();
         setRestartCount((c) => c + 1);
-    }
+    }, [restart]);
+
+    const handleRepeat = useCallback(() => {
+        repeat();
+        setRestartCount((c) => c + 1);
+    }, [repeat]);
 
     const isFinished = state === "finish";
-    useReportTestRunning(state === "run");
+    const [capsLock, setCapsLock] = useState(false);
+
+    useTestShortcuts({
+        quickRestart: preferences.quickRestart,
+        finished: isFinished,
+        onRestart: handleRestart,
+        onRepeat: handleRepeat,
+        onCapsLock: setCapsLock,
+    });
+    useReportTestRunning(state === "run" && preferences.focusMode);
 
     return (
         <>
@@ -91,11 +125,23 @@ export default function Home() {
                             >
                                 <div className="flex flex-col gap-3 sm:gap-4">
                                     <div className="grid grid-cols-3 items-center w-full">
-                                        <Timer
-                                            value={timerValue}
-                                            mode={timerMode}
-                                            isVisible={state === "run"}
-                                        />
+                                        <div className="flex items-baseline gap-4">
+                                            <Timer
+                                                value={timerValue}
+                                                mode={timerMode}
+                                                isVisible={state === "run"}
+                                            />
+                                            {state === "run" && preferences.showLiveWpm && (
+                                                <span className="font-mono text-sm sm:text-base tabular-nums text-muted-foreground" aria-label="live wpm">
+                                                    {formatWpm(adjwpm)} wpm
+                                                </span>
+                                            )}
+                                            {state === "run" && preferences.showLiveAccuracy && (
+                                                <span className="font-mono text-sm sm:text-base tabular-nums text-muted-foreground" aria-label="live accuracy">
+                                                    {formatAccuracy(accuracyPercent, 0)}
+                                                </span>
+                                            )}
+                                        </div>
                                         <div className="flex justify-center">
                                             <LanguageSelectorButton
                                                 visible={state !== "run"}
@@ -105,6 +151,15 @@ export default function Home() {
                                             />
                                         </div>
                                     </div>
+                                    <div className="relative">
+                                    {capsLock && (
+                                        <p
+                                            role="status"
+                                            className="pointer-events-none absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 rounded-md bg-card px-3 py-1.5 text-sm text-vscode-blue shadow-2xl"
+                                        >
+                                            caps lock
+                                        </p>
+                                    )}
                                     <AnimatePresence mode="wait">
                                         <motion.div
                                             key={snippet.id}
@@ -123,9 +178,15 @@ export default function Home() {
                                                 onBackspace={backspace}
                                                 autoCompleteBrackets={autoCompleteBrackets}
                                                 theme={selectedTheme.style}
+                                                caretStyle={preferences.caretStyle}
+                                                smoothCaret={preferences.smoothCaret}
+                                                blindMode={preferences.blindMode}
+                                                fontSize={preferences.fontSize}
+                                                showLineNumbers={preferences.showLineNumbers}
                                             />
                                         </motion.div>
                                     </AnimatePresence>
+                                    </div>
                                 </div>
                             </motion.div>
                         ) : (
@@ -137,7 +198,6 @@ export default function Home() {
                                 transition={{ duration: 0.15 }}
                             >
                                 <Results
-                                    state={state}
                                     errors={errors}
                                     accuracyPercentage={parseFloat(accuracyPercent.toFixed(2))}
                                     rawwpm={parseFloat(rawwpm.toFixed(2))}
@@ -147,26 +207,31 @@ export default function Home() {
                                     settings={settings}
                                     language={selectedLanguage}
                                     wpmHistory={wpmHistory}
+                                    code={words}
+                                    typed={typed}
+                                    repeated={repeated}
+                                    onNext={handleRestart}
+                                    onRepeat={handleRepeat}
                                 />
                             </motion.div>
                         )}
                     </AnimatePresence>
                 </div>
 
-                <div className="flex items-center">
-                    <AnimatePresence>
-                        {isFinished && (
-                            <NextButton key="next" onNext={handleRestart} />
-                        )}
-                    </AnimatePresence>
-                    <AnimatePresence mode="wait">
-                        <RestartButton key={restartCount} onRestart={handleRestart} />
-                    </AnimatePresence>
-                    <AnimatePresence>
-                        {settings.type === "time" && settings.time === "inf" && state === "run" && (
-                            <FinishButton key="finish" onFinish={finish} />
-                        )}
-                    </AnimatePresence>
+                <div className="flex flex-col items-center gap-3">
+                    {!isFinished && (
+                        <div className="flex items-center">
+                            <AnimatePresence mode="wait">
+                                <RestartButton key={restartCount} onRestart={handleRestart} />
+                            </AnimatePresence>
+                            <AnimatePresence>
+                                {settings.type === "time" && settings.time === "inf" && state === "run" && (
+                                    <FinishButton key="finish" onFinish={finish} />
+                                )}
+                            </AnimatePresence>
+                        </div>
+                    )}
+                    <ShortcutHints hidden={state === "run"} finished={isFinished} />
                 </div>
             </main>
         </>
