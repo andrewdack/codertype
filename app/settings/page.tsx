@@ -191,39 +191,38 @@ export default function SettingsPage() {
                 }
             />
 
-            <div className="flex flex-col gap-4">
-                <div className="relative">
-                    <Search
-                        className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
-                        strokeWidth={1.5}
-                        aria-hidden
-                    />
-                    <Input
-                        type="search"
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                        placeholder="search settings…"
-                        aria-label="search settings"
-                        className="pl-10 pr-10"
-                    />
-                    {query && (
-                        <button
-                            type="button"
-                            aria-label="clear search"
-                            onClick={() => setQuery("")}
-                            className="absolute top-1/2 right-3 -translate-y-1/2 rounded p-1 text-muted-foreground transition-colors hover:text-foreground"
-                        >
-                            <X className="size-4" strokeWidth={1.5} />
-                        </button>
-                    )}
-                </div>
-
-                <SectionNav
-                    sections={visibleSections}
-                    activeId={activeSection}
-                    onJump={jumpToSection}
+            <div className="relative">
+                <Search
+                    className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
+                    strokeWidth={1.5}
+                    aria-hidden
                 />
+                <Input
+                    type="text"
+                    role="searchbox"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="search settings…"
+                    aria-label="search settings"
+                    className="pl-10 pr-10"
+                />
+                {query && (
+                    <button
+                        type="button"
+                        aria-label="clear search"
+                        onClick={() => setQuery("")}
+                        className="absolute top-1/2 right-3 -translate-y-1/2 rounded p-1 text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                        <X className="size-4" strokeWidth={1.5} />
+                    </button>
+                )}
             </div>
+
+            <SectionNav
+                sections={visibleSections}
+                activeId={activeSection}
+                onJump={jumpToSection}
+            />
 
             {visibleSections.length === 0 ? (
                 <EmptyState
