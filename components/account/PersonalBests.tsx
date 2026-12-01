@@ -7,27 +7,17 @@ import { Select } from "@/components/ui/select";
 import { ALL, LANGUAGE_FILTER_OPTIONS, filterValue, localDate } from "./options";
 import { LENGTH_PB_MODES, TIME_PB_MODES, personalBests, type PbMode, type PersonalBest, type ResultRow } from "./stats";
 
-const LABELS: Record<PbMode, string> = {
-    "15s": "15 seconds",
-    "30s": "30 seconds",
-    "60s": "60 seconds",
-    "120s": "120 seconds",
-    short: "short",
-    medium: "medium",
-    long: "long",
-};
-
 function BestCell({ mode, best, showLanguage }: { mode: PbMode; best: PersonalBest | null; showLanguage: boolean }) {
     return (
         <div className="flex min-w-0 flex-col items-center gap-1 text-center">
-            <dt className="text-xs text-muted-foreground">{LABELS[mode]}</dt>
+            <dt className="text-xs text-muted-foreground">{mode}</dt>
             <dd className={best ? "text-3xl font-bold tabular-nums text-vscode-blue" : "text-3xl tabular-nums text-muted-foreground"}>
                 {best ? formatWpm(best.wpm) : "—"}
             </dd>
             <dd className="text-xs tabular-nums text-foreground">{best ? formatAccuracy(best.accuracy) : "no result"}</dd>
+            {best && showLanguage && <dd className="w-full truncate text-xs text-muted-foreground">{languageLabel(best.language)}</dd>}
             {best && (
-                <dd className="truncate text-xs text-muted-foreground">
-                    {showLanguage && <>{languageLabel(best.language)} · </>}
+                <dd className="w-full truncate text-xs tabular-nums text-muted-foreground">
                     <time dateTime={best.created_at}>{localDate(best.created_at, { month: "short", day: "numeric", year: "2-digit" })}</time>
                 </dd>
             )}
