@@ -52,11 +52,16 @@ Radii: `rounded-lg` (10px) for buttons, inputs, cards, menus. `rounded-md` for p
 | `select.tsx` | `Select<T>({ label, options, value, onChange, placeholder })` | |
 | `tooltip.tsx` | `Tooltip({ content, side })` | `TooltipProvider` is already mounted in the layout |
 | `kbd.tsx` | `Kbd` | key chips for shortcut hints |
+| `toast.tsx` | `toast(msg)`, `toast.success`, `toast.error`, `Toaster` | callable from any client code; `Toaster` is mounted in the layout |
+| `motion.tsx` | `MotionProvider` | framer-motion honours `prefers-reduced-motion`; globals.css stops CSS animations too |
 
 ## app shell
 
 - `app/layout.tsx` mounts `SettingsProvider` → `TestActivityProvider` → `TooltipProvider`, then renders `Navbar`, the page and `Footer`. Don't render a navbar or footer in pages.
 - `components/Navbar.tsx` has the logo, test/leaderboard/settings icons and account (or sign in) plus sign out. Add new routes as another `NavIcon`. The active route gets the accent and `aria-current`.
+- `app/layout.tsx` also mounts `Toaster`, `CommandPalette` (esc or ctrl/cmd+shift+p; add entries to its `commands` list) and `PendingResultSaver` (saves a guest result after sign-in).
+- Typing-page keys live in `hooks/useTestShortcuts.ts` (quick restart, enter for next test, any key to focus, caps lock). Other code can restart the test with `dispatchTestCommand("restart" | "repeat")`. Shortcuts are ignored while a `role="dialog"` is open.
+- Result math (consistency, afk, character breakdown, invalid reasons, personal bests, share text) is pure code in `lib/results.ts`, tested in `tests/results.test.mjs`.
 - `lib/test-activity.tsx`: call `useReportTestRunning(running)` from a page with a live test, and read it with `useTestRunning()`. The navbar and footer dim while a test runs.
 
 ## settings (`lib/settings/`)
