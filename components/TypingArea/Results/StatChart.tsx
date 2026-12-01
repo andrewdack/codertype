@@ -37,7 +37,11 @@ export default function StatChart({
                 }}
             >
                 <CartesianGrid opacity={0.2} stroke="var(--muted-foreground)" />
-                <XAxis dataKey="timeSec" label={{ value: "seconds", dy: 20 }} />
+                <XAxis
+                    dataKey="timeSec"
+                    height={50}
+                    label={{ value: "seconds", position: "insideBottom", offset: 0 }}
+                />
                 <YAxis
                     yAxisId="left"
                     width={60}

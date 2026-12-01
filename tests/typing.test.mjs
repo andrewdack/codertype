@@ -19,3 +19,18 @@ test("typing counts only manual characters and stays within the snippet", () => 
         totalErrors: 0,
     });
 });
+
+test("only Enter advances past a line end", () => {
+    const start = { typed: "", totalTyped: 0, totalErrors: 0 };
+    const code = "a:\n\tb";
+    assert.deepEqual(applyTyping(start, code, "a:x"), {
+        typed: "a:",
+        totalTyped: 3,
+        totalErrors: 1,
+    });
+    assert.deepEqual(applyTyping(start, code, "a:x\nb"), {
+        typed: "a:\n\tb",
+        totalTyped: 5,
+        totalErrors: 1,
+    });
+});

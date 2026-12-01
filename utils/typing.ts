@@ -13,6 +13,12 @@ export function applyTyping(
     let { typed, totalTyped, totalErrors } = typing;
     for (const character of characters.split("")) {
         if (typed.length >= code.length) break;
+        // Only Enter moves to the next line; other keys at a line end count as errors.
+        if (code[typed.length] === "\n" && character !== "\n") {
+            totalTyped++;
+            totalErrors++;
+            continue;
+        }
         const correct = character === code[typed.length];
         typed += character;
         totalTyped++;
