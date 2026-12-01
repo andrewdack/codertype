@@ -175,7 +175,7 @@ export default function CommandPalette() {
     return (
         <Dialog.Root open={open} onOpenChange={(next) => (next ? setOpen(true) : close(false))}>
             <Dialog.Portal>
-                <Dialog.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs" />
+                <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60" />
                 <Dialog.Content
                     aria-describedby={undefined}
                     className="fixed left-1/2 top-[12vh] z-50 flex max-h-[70vh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 flex-col overflow-hidden rounded-lg border border-border bg-background shadow-2xl"
