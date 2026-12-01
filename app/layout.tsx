@@ -1,10 +1,24 @@
 import type { Metadata } from "next";
+import { JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer/Footer";
+import { SettingsProvider } from "@/lib/settings";
+import { TestActivityProvider } from "@/lib/test-activity";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { Analytics } from "@vercel/analytics/next";
 
+const jetbrainsMono = JetBrains_Mono({
+    subsets: ["latin"],
+    variable: "--font-jetbrains-mono",
+    display: "swap",
+});
+
 export const metadata: Metadata = {
-    title: "Codertype | Minimalist typing practice for programmers",
+    title: {
+        default: "codertype | minimalist typing practice for programmers",
+        template: "%s | codertype",
+    },
     description: "Minimalist typing practice for programmers",
     icons: {
         icon: "/icon.svg",
@@ -17,10 +31,17 @@ export default function RootLayout({
     children: React.ReactNode;
 }>) {
     return (
-        <html lang="en">
+        <html lang="en" className={jetbrainsMono.variable}>
             <body className="font-mono antialiased dark min-h-screen flex flex-col">
-                <Navbar />
-                {children}
+                <SettingsProvider>
+                    <TestActivityProvider>
+                        <TooltipProvider>
+                            <Navbar />
+                            {children}
+                            <Footer />
+                        </TooltipProvider>
+                    </TestActivityProvider>
+                </SettingsProvider>
                 <Analytics />
             </body>
         </html>
