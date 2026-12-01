@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Timer from "@/components/TypingArea/Timer";
 import RestartButton from "@/components/TypingArea/RestartButton";
 import FinishButton from "@/components/TypingArea/FinishButton";
@@ -19,6 +19,7 @@ import { formatAccuracy, formatWpm } from "@/lib/format";
 import { playErrorSound, playKeySound } from "@/lib/sound";
 import { useTestShortcuts } from "@/hooks/useTestShortcuts";
 import ShortcutHints from "@/components/ShortcutHints";
+import { recordTestStart } from "@/lib/supabase/account";
 
 import * as stats from "@/utils/stats";
 
@@ -96,6 +97,10 @@ export default function Home() {
         onCapsLock: setCapsLock,
     });
     useReportTestRunning(state === "run" && preferences.focusMode);
+
+    useEffect(() => {
+        if (state === "run") void recordTestStart();
+    }, [state]);
 
     return (
         <>

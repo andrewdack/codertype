@@ -80,10 +80,16 @@ export async function deleteAllResults(): Promise<{ deleted?: number; error?: Ac
     return { deleted: Number(data ?? 0) };
 }
 
-/** Bumps profiles.tests_started. Call when a signed-in user starts a test; failures are ignored. */
+let testStartUnavailable = false;
+
+/** Bumps profiles.tests_started for a signed-in user. Best-effort; stops trying once the RPC is missing. */
 export async function recordTestStart(): Promise<void> {
+    if (testStartUnavailable) return;
     try {
-        await supabase.rpc("codertype_record_test_start");
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) return;
+        const { error } = await supabase.rpc("codertype_record_test_start");
+        if (error && actionError(error) === "unavailable") testStartUnavailable = true;
     } catch {
         // counter is best-effort
     }
