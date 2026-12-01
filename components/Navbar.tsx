@@ -4,17 +4,16 @@ import Link from "next/link";
 import { SquareTerminal } from "lucide-react";
 import { useEffect, useState } from "react";
 import UserIcon from "./icons/UserIcon";
-import SettingsIcon from "./icons/SettingsIcon";
-import TrophyIcon from "./icons/TrophyIcon";
 import LeaderboardRoundedIcon from "./icons/LeaderboardIcon";
 import { supabase } from "@/lib/supabase/client";
 import { signOutUser } from "@/lib/supabase/auth";
 import { useRouter } from "next/navigation";
 
-export default function Navbar({ className }: { className?: string }) {
+export default function Navbar() {
     const router = useRouter();
     const [isLoggedIn, setIsLoggedIn] = useState(false);
-    const [showLogout, setShowLogout] = useState(false);
+    const [signingOut, setSigningOut] = useState(false);
+    const [signOutError, setSignOutError] = useState(false);
 
     useEffect(() => {
         supabase.auth.getSession().then(({ data }) => {
@@ -27,6 +26,21 @@ export default function Navbar({ className }: { className?: string }) {
 
         return () => subscription.unsubscribe();
     }, []);
+
+    async function handleSignOut() {
+        setSigningOut(true);
+        setSignOutError(false);
+        try {
+            const { error } = await signOutUser();
+            if (error) throw error;
+            router.push("/signin");
+            router.refresh();
+        } catch {
+            setSignOutError(true);
+        } finally {
+            setSigningOut(false);
+        }
+    }
 
     return (
         <nav className="border-border w-full ">
@@ -45,40 +59,26 @@ export default function Navbar({ className }: { className?: string }) {
                     </Link>
                 </div>
                 <div className="flex items-center gap-4 sm:gap-8 ">
-                    <Link href="/leaderboard" className="cursor-pointer">
+                    <Link href="/leaderboard" aria-label="Leaderboard" className="cursor-pointer">
                         <LeaderboardRoundedIcon className="size-6 transition-colors text-muted-foreground hover:text-foreground " />
                     </Link>
-                    <Link href="/settings" className="cursor-pointer">
-                        <SettingsIcon className="size-6 transition-colors text-muted-foreground hover:text-foreground" />
-                    </Link>
                     {isLoggedIn ? (
-                        <div
-                            className="relative cursor-pointer"
-                            onMouseEnter={() => setShowLogout(true)}
-                            onMouseLeave={() => setShowLogout(false)}
-                        >
-                            <Link href="/account">
+                        <>
+                            <Link href="/account" aria-label="Account">
                                 <UserIcon className="size-6 transition-colors text-muted-foreground hover:text-foreground" />
                             </Link>
-                            {showLogout && (
-                                <button
-                                    onClick={async () => {
-                                        await signOutUser();
-                                        router.push("/signin");
-                                    }}
-                                    className="absolute right-0 top-8 text-xs text-muted-foreground hover:text-foreground bg-card border border-border rounded-md px-3 py-1.5 whitespace-nowrap"
-                                >
-                                    sign out
-                                </button>
-                            )}
-                        </div>
+                            <button type="button" onClick={handleSignOut} disabled={signingOut} className="text-xs text-foreground cursor-pointer hover:text-vscode-blue disabled:opacity-50 whitespace-nowrap">
+                                {signingOut ? "signing out…" : "sign out"}
+                            </button>
+                        </>
                     ) : (
-                        <Link href="/signin" className="cursor-pointer">
+                        <Link href="/signin" aria-label="Sign in" className="cursor-pointer">
                             <UserIcon className="size-6 transition-colors text-muted-foreground hover:text-foreground" />
                         </Link>
                     )}
                 </div>
             </div>
+            {signOutError && <p role="alert" className="px-4 text-center text-xs text-destructive">Couldn’t sign out. Try again.</p>}
         </nav>
     );
 }

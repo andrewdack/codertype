@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { State } from "@/hooks/useEngine";
 import LineNumbers from "./LineNumbers";
 import TypingOverlay from "./TypingOverlay";
@@ -8,7 +8,7 @@ import useLineWindow, { VISIBLE_LINES } from "@/hooks/useLineWindow";
 
 import SyntaxHighlighter from "react-syntax-highlighter";
 import { atomOneDark } from "react-syntax-highlighter/dist/esm/styles/hljs";
-import { DEFAULT_THEME, Theme } from "../Footer/ThemeSelector";
+import type { Theme } from "../Footer/ThemeSelector";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface TypingAreaProps {
@@ -17,11 +17,14 @@ interface TypingAreaProps {
     language: string;
     state: State;
     bracketPairs?: Map<number, number>;
-    correctlyTypedOpenings?: Set<number>;
     autoCompleteBrackets?: boolean;
     theme?: Theme;
-    focused?: boolean;
+    onType: (characters: string) => void;
+    onBackspace: () => void;
 }
+
+// A placeholder character lets software keyboards delete from an otherwise empty input.
+const INPUT_MARKER = "\u200b";
 
 export default function CodeTypingArea({
     code,
@@ -29,12 +32,21 @@ export default function CodeTypingArea({
     language,
     state,
     bracketPairs,
-    correctlyTypedOpenings,
     autoCompleteBrackets,
     theme = atomOneDark,
-    focused = true,
+    onType,
+    onBackspace,
 }: TypingAreaProps) {
     const { windowStart, visibleCode, charOffset } = useLineWindow(code, typed);
+    const [focused, setFocused] = useState(false);
+
+    function readInput(field: HTMLTextAreaElement) {
+        const value = field.value;
+        field.value = INPUT_MARKER;
+        field.setSelectionRange(1, 1);
+        if (value === "") onBackspace();
+        else if (value !== INPUT_MARKER) onType(value.replace(INPUT_MARKER, ""));
+    }
 
     // get rid of the bold and italic styles that mess up the overlay
     const fixedSyntaxStyle = useMemo(
@@ -50,8 +62,8 @@ export default function CodeTypingArea({
 
     return (
         <AnimatePresence>
-            <div className="font-mono text-md sm:text-lg md:text-xl lg:text-2xl xl:text-3xl w-full">
-                <div className="flex pr-2 pb-2sm:pr-3 sm:pb-3 md:pr-4 md:pb-4 w-full">
+            <div className="relative rounded-md focus-within:ring-1 focus-within:ring-ring font-mono text-md sm:text-lg md:text-xl lg:text-2xl xl:text-3xl w-full">
+                <div className="flex overflow-x-auto pr-2 pb-3 sm:pr-3 md:pr-4 md:pb-4 w-full">
                     <LineNumbers
                         lineCount={VISIBLE_LINES}
                         startFrom={windowStart + 1}
@@ -87,12 +99,44 @@ export default function CodeTypingArea({
                             charOffset={charOffset}
                             visibleLength={visibleCode.length}
                             bracketPairs={bracketPairs}
-                            correctlyTypedOpenings={correctlyTypedOpenings}
                             autoCompleteBrackets={autoCompleteBrackets}
                             focused={focused}
                         />
                     </motion.div>
                 </div>
+                <textarea
+                    aria-label="Type the displayed code"
+                    defaultValue={INPUT_MARKER}
+                    className="absolute inset-x-0 top-0 h-[calc(100%_-_0.75rem)] w-full resize-none opacity-0"
+                    autoCapitalize="off"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    onFocus={({ currentTarget }) => {
+                        currentTarget.setSelectionRange(1, 1);
+                        setFocused(true);
+                    }}
+                    onBlur={({ currentTarget }) => {
+                        currentTarget.value = INPUT_MARKER;
+                        setFocused(false);
+                    }}
+                    onChange={({ currentTarget, nativeEvent }) => {
+                        if (!(nativeEvent as InputEvent).isComposing) readInput(currentTarget);
+                    }}
+                    onKeyDown={(event) => {
+                        if (event.key !== "Backspace" || event.nativeEvent.isComposing) return;
+                        event.preventDefault();
+                        onBackspace();
+                    }}
+                    onCompositionEnd={({ currentTarget }) => readInput(currentTarget)}
+                    onPaste={(event) => event.preventDefault()}
+                    onDrop={(event) => event.preventDefault()}
+                />
+                {state === "start" && !focused && (
+                    <p className="pointer-events-none absolute inset-x-0 -bottom-6 text-center text-xs text-muted-foreground">
+                        Select the code area to start typing
+                    </p>
+                )}
             </div>
         </AnimatePresence>
     );

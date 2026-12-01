@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { State, WPMpoint } from "@/hooks/useEngine";
 import { Language } from "@/lib/snippets";
 import { TypingSettings } from "@/components/TypingSettingsSelector";
+import { supabase } from "@/lib/supabase/client";
 import StatChart from "./StatChart";
 
 interface ResultsProps {
@@ -15,8 +17,84 @@ interface ResultsProps {
     settings: TypingSettings;
     language: Language;
     wpmHistory: WPMpoint[];
-    isLoggedIn: boolean;
     className?: string;
+}
+
+function SaveStatus({ wpm, accuracy, language, mode, duration }: {
+    wpm: number;
+    accuracy: number;
+    language: Language;
+    mode: string;
+    duration: number;
+}) {
+    const runId = useRef<string>(null);
+    const userId = useRef<string>(null);
+    const [attempt, setAttempt] = useState(0);
+    const [outcome, setOutcome] = useState<{
+        attempt: number;
+        status: "guest" | "saved" | "failed";
+    }>();
+    const status = outcome?.attempt === attempt ? outcome.status : "saving";
+
+    useEffect(() => {
+        let active = true;
+        async function save() {
+            try {
+                const { data: { session }, error } = await supabase.auth.getSession();
+                if (!active) return;
+                if (error || (userId.current && userId.current !== session?.user.id)) {
+                    throw new Error("Score session unavailable");
+                }
+                if (!session) {
+                    setOutcome({ attempt, status: "guest" });
+                    return;
+                }
+                userId.current = session.user.id;
+                runId.current ??= crypto.randomUUID();
+
+                const response = await fetch("/api/py/results", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${session.access_token}`,
+                    },
+                    body: JSON.stringify({ wpm, accuracy, language, mode, duration, run_id: runId.current }),
+                });
+                if (!response.ok) throw new Error("Could not save results");
+                if (active) setOutcome({ attempt, status: "saved" });
+            } catch {
+                if (active) setOutcome({ attempt, status: "failed" });
+            }
+        }
+        void save();
+        return () => { active = false; };
+    }, [attempt, wpm, accuracy, language, mode, duration]);
+
+    return (
+        <div className="text-sm text-muted-foreground text-center" role="status">
+            {status === "saving" && "saving your result…"}
+            {status === "guest" && (
+                <>
+                    <Link href="/signin" className="text-foreground underline">sign in</Link>
+                    {" "}before your next test to save results
+                </>
+            )}
+            {status === "saved" && (
+                <>
+                    result saved.{" "}
+                    <Link href="/account" className="text-foreground underline">view your history</Link>
+                </>
+            )}
+            {status === "failed" && (
+                <>
+                    couldn’t save your result.{" "}
+                    <button className="text-foreground underline" onClick={() => setAttempt((value) => value + 1)}>
+                        retry
+                    </button>
+                </>
+            )}
+        </div>
+    );
 }
 
 function MainStat({
@@ -84,16 +162,15 @@ export default function Results({
     settings,
     language,
     wpmHistory,
-    isLoggedIn,
     className,
 }: ResultsProps) {
     if (state !== "finish") return null;
 
     const timeSec = durationMilliseconds / 1000;
-    const modeLabel =
-        settings.type === "time"
-            ? `time ${settings.time === "inf" ? "infinite" : `${settings.time}s`}`
-            : settings.length;
+    const mode = settings.type === "time"
+        ? (settings.time === "inf" ? "infinite" : `${settings.time}s`)
+        : settings.length;
+    const modeLabel = settings.type === "time" ? `time ${mode}` : mode;
 
     return (
         <div className="w-full flex flex-col gap-10">
@@ -103,10 +180,10 @@ export default function Results({
             </div>
             {/* stats  */}
             <div
-                className={`flex items-center gap-16 md:gap-20 w-full ${className ?? ""}`}
+                className={`flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8 md:gap-12 w-full ${className ?? ""}`}
             >
                 {/* main stats */}
-                <div className="flex gap-14 md:gap-16 shrink-0">
+                <div className="flex gap-8 sm:gap-10 md:gap-16 shrink-0">
                     <MainStat value={adjwpm} label="wpm" />
                     <MainStat
                         value={accuracyPercentage}
@@ -115,7 +192,7 @@ export default function Results({
                     />
                 </div>
                 {/* divider */}
-                <div className="w-px self-stretch bg-border" />
+                <div className="h-px sm:h-auto sm:w-px self-stretch bg-border" />
                 {/* secondary stats */}
                 <div className="flex-1 grid grid-cols-3 gap-y-7">
                     <SecondaryStat
@@ -149,16 +226,13 @@ export default function Results({
                     />
                 </div>
             </div>
-            {!isLoggedIn ? (
-                <p className="text-sm text-muted-foreground text-center">
-                    <Link href="/signin" className="text-foreground hover:text-vscode-blue transition-colors">
-                        sign in
-                    </Link>
-                    {" "}to save your results
-                </p>
-            ) : (<div className="text-sm text-muted-foreground text-center">
-                your results have been saved to your account
-            </div>)}
+            <SaveStatus
+                wpm={adjwpm}
+                accuracy={accuracyPercentage}
+                language={language}
+                mode={mode}
+                duration={timeSec}
+            />
         </div>
     );
 }

@@ -4,7 +4,6 @@ import {
     atomOneDark,
     gruvboxDark,
     dracula,
-    atomOneDarkReasonable,
     gradientDark,
     atelierCaveDark,
     solarizedDark,
@@ -100,6 +99,8 @@ export default function ThemeSelector({
                 )}
             </AnimatePresence>
             <button
+                aria-label={`Syntax theme: ${selectedThemeName}`}
+                aria-expanded={open}
                 className="inline-flex items-center gap-1 leading-none hover:text-foreground transition-colors"
                 onClick={() => setOpen(!open)}
             >

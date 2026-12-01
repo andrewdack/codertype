@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { supabase } from "@/lib/supabase/client";
+import { useEffect, useState } from "react";
 import Timer from "@/components/TypingArea/Timer";
 import RestartButton from "@/components/TypingArea/RestartButton";
 import FinishButton from "@/components/TypingArea/FinishButton";
@@ -11,39 +10,53 @@ import Results from "@/components/TypingArea/Results/Results";
 import CodeTypingArea from "@/components/TypingArea/CodeTypingArea";
 import LanguageSelectorButton from "@/components/TypingArea/LanguageSelector";
 import useEngine, { TimerMode } from "@/hooks/useEngine";
-import { Language, Length } from "@/lib/snippets";
-import { DEFAULT_THEME, Theme } from "@/components/Footer/ThemeSelector";
+import { LANGUAGES, Language, Length } from "@/lib/snippets";
+import { DEFAULT_THEME, THEMES } from "@/components/Footer/ThemeSelector";
 import { AnimatePresence, motion } from "framer-motion";
 import TypingSettingsSelector, { TypingSettings } from "@/components/TypingSettingsSelector";
 
 import * as stats from "@/utils/stats";
 
+const DEFAULT_PREFERENCES = {
+    language: "python" as Language,
+    theme: DEFAULT_THEME.name,
+    settings: { type: "time", time: 30, length: "medium" } as TypingSettings,
+    autoCompleteBrackets: true,
+};
+const PREFERENCES_KEY = "codertype:preferences";
+
 export default function Home() {
-    const [selectedLanguage, setSelectedLanguage] = useState<Language>("python");
-    const [selectedThemeName, setSelectedThemeName] = useState(DEFAULT_THEME.name);
-    const [selectedThemeStyle, setSelectedThemeStyle] = useState<Theme>(DEFAULT_THEME.style);
-    const [settings, setSettings] = useState<TypingSettings>({
-        type: "time",
-        time: 30,
-        length: "medium",
-    });
-    const [focused, setFocused] = useState(true);
+    const [preferences, setPreferences] = useState(DEFAULT_PREFERENCES);
     const [restartCount, setRestartCount] = useState(0);
-    const [isLoggedIn, setIsLoggedIn] = useState(false);
-    const resultSubmittedRef = useRef(false);
-    const typingAreaRef = useRef<HTMLDivElement>(null);
+    const { language: selectedLanguage, settings, autoCompleteBrackets } = preferences;
+    const selectedTheme = THEMES.find(({ name }) => name === preferences.theme) ?? DEFAULT_THEME;
 
     useEffect(() => {
-        function handleMouseDown(e: MouseEvent) {
-            if (typingAreaRef.current?.contains(e.target as Node)) {
-                setFocused(true);
-            } else {
-                setFocused(false);
-            }
+        try {
+            const stored = localStorage.getItem(PREFERENCES_KEY);
+            if (!stored) return;
+            const { language, theme, settings, autoCompleteBrackets } = JSON.parse(stored);
+            if (!LANGUAGES.includes(language) || !THEMES.some(({ name }) => name === theme)
+                || !["time", "length"].includes(settings?.type)
+                || ![15, 30, 60, 120, "inf"].includes(settings?.time)
+                || !["short", "medium", "long"].includes(settings?.length)
+                || typeof autoCompleteBrackets !== "boolean") return;
+            // eslint-disable-next-line react-hooks/set-state-in-effect -- local preferences are available after hydration
+            setPreferences({ language, theme, settings, autoCompleteBrackets });
+        } catch {
+            // Defaults remain available if storage cannot be read.
         }
-        document.addEventListener("mousedown", handleMouseDown);
-        return () => document.removeEventListener("mousedown", handleMouseDown);
     }, []);
+
+    function updatePreferences(changes: Partial<typeof DEFAULT_PREFERENCES>) {
+        const next = { ...preferences, ...changes };
+        setPreferences(next);
+        try {
+            localStorage.setItem(PREFERENCES_KEY, JSON.stringify(next));
+        } catch {
+            // Keep the selected preferences for this visit.
+        }
+    }
 
     const timerMode: TimerMode =
         settings.type === "length" || settings.time === "inf" ? "stopwatch" : "countdown";
@@ -51,11 +64,6 @@ export default function Home() {
         settings.type === "time" && settings.time !== "inf" ? settings.time : 30;
     const lengthFilter: Length | undefined =
         settings.type === "length" ? settings.length : undefined;
-
-    function handleSelectTheme(name: string, style: Theme) {
-        setSelectedThemeName(name);
-        setSelectedThemeStyle(style);
-    }
 
     const {
         state,
@@ -68,12 +76,11 @@ export default function Home() {
         finish,
         snippet,
         bracketPairs,
-        correctlyTypedOpenings,
-        autoCompleteBrackets,
-        setAutoCompleteBrackets,
+        typeCharacters,
+        backspace,
         durationMilliseconds,
         wpmHistory
-    } = useEngine(selectedLanguage, timerMode, countdownSeconds, lengthFilter, focused);
+    } = useEngine(selectedLanguage, timerMode, countdownSeconds, lengthFilter, autoCompleteBrackets);
 
     const accuracyPercent = stats.calculateAccuracyPercentage(errors, totalTyped);
 
@@ -82,70 +89,29 @@ export default function Home() {
 
     function handleRestart() {
         restart();
-        setFocused(true);
         setRestartCount((c) => c + 1);
-        resultSubmittedRef.current = false;
-    }
-
-    function handleSelectLanguage(lang: Language) {
-        setSelectedLanguage(lang);
-        handleRestart();
     }
 
     const isFinished = state === "finish";
-
-    // track login state
-    useEffect(() => {
-        supabase.auth.getSession().then(({ data }) => setIsLoggedIn(!!data.session));
-        const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
-            setIsLoggedIn(!!session);
-        });
-        return () => subscription.unsubscribe();
-    }, []);
-
-    // submit result when test finishes
-    useEffect(() => {
-        if (state !== "finish" || !isLoggedIn || resultSubmittedRef.current) return;
-        resultSubmittedRef.current = true;
-
-        const mode = settings.type === "time"
-            ? (settings.time === "inf" ? "infinite" : `${settings.time}s`)
-            : settings.length;
-
-        fetch("/api/results", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                wpm: parseFloat(adjwpm.toFixed(2)),
-                accuracy: parseFloat(accuracyPercent.toFixed(2)),
-                language: selectedLanguage,
-                mode,
-                duration: parseFloat((durationMilliseconds / 1000).toFixed(2)),
-            }),
-        });
-    }, [state, isLoggedIn, adjwpm, accuracyPercent, selectedLanguage, settings, durationMilliseconds]);
-
-    useEffect(() => {
-        restart();
-        setFocused(true);
-    }, [settings, restart]);
-
-    useEffect(() => {
-        function handleLogoRestart() {
-            handleRestart();
-        }
-        window.addEventListener("codertype:restart", handleLogoRestart);
-        return () => window.removeEventListener("codertype:restart", handleLogoRestart);
-    }, []);
 
     return (
         <>
             <main className="flex flex-col flex-1 items-center gap-3 sm:gap-4 px-4 sm:px-6 md:px-8 py-4 sm:py-8 w-full max-w-360 mx-auto">
                 <TypingSettingsSelector
                     settings={settings}
-                    onSettingsChange={setSettings}
+                    onSettingsChange={(settings) => updatePreferences({ settings })}
                     visible={state === "start"}
                 />
+                {state === "start" && (
+                    <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <input
+                            type="checkbox"
+                            checked={autoCompleteBrackets}
+                            onChange={(event) => updatePreferences({ autoCompleteBrackets: event.target.checked })}
+                        />
+                        autocomplete brackets
+                    </label>
+                )}
 
                 {/* typing area and results swap via AnimatePresence */}
                 <div className="w-full mt-[10vh]">
@@ -170,38 +136,36 @@ export default function Home() {
                                                 visible={state !== "run"}
                                                 snippetId={snippet.id}
                                                 selectedLanguage={selectedLanguage}
-                                                onSelectLanguage={handleSelectLanguage}
+                                                onSelectLanguage={(language) => updatePreferences({ language })}
                                             />
                                         </div>
                                     </div>
                                     <AnimatePresence mode="wait">
                                         <motion.div
-                                            key={`${snippet.id}-${selectedThemeName}`}
+                                            key={snippet.id}
                                             initial={{ opacity: 0 }}
                                             animate={{ opacity: 1 }}
                                             exit={{ opacity: 0 }}
                                             transition={{ duration: 0.15 }}
                                         >
-                                            <div ref={typingAreaRef}>
-                                                <CodeTypingArea
-                                                    code={words}
-                                                    typed={typed}
-                                                    language={snippet.language}
-                                                    state={state}
-                                                    bracketPairs={bracketPairs}
-                                                    correctlyTypedOpenings={correctlyTypedOpenings}
-                                                    autoCompleteBrackets={autoCompleteBrackets}
-                                                    theme={selectedThemeStyle}
-                                                    focused={focused}
-                                                />
-                                            </div>
+                                            <CodeTypingArea
+                                                code={words}
+                                                typed={typed}
+                                                language={snippet.language}
+                                                state={state}
+                                                bracketPairs={bracketPairs}
+                                                onType={typeCharacters}
+                                                onBackspace={backspace}
+                                                autoCompleteBrackets={autoCompleteBrackets}
+                                                theme={selectedTheme.style}
+                                            />
                                         </motion.div>
                                     </AnimatePresence>
                                 </div>
                             </motion.div>
                         ) : (
                             <motion.div
-                                key="results"
+                                key={`results-${restartCount}`}
                                 initial={{ opacity: 0 }}
                                 animate={{ opacity: 1 }}
                                 exit={{ opacity: 0 }}
@@ -218,7 +182,6 @@ export default function Home() {
                                     settings={settings}
                                     language={selectedLanguage}
                                     wpmHistory={wpmHistory}
-                                    isLoggedIn={isLoggedIn}
                                 />
                             </motion.div>
                         )}
@@ -235,15 +198,15 @@ export default function Home() {
                         <RestartButton key={restartCount} onRestart={handleRestart} />
                     </AnimatePresence>
                     <AnimatePresence>
-                        {settings.time === "inf" && state === "run" && (
+                        {settings.type === "time" && settings.time === "inf" && state === "run" && (
                             <FinishButton key="finish" onFinish={finish} />
                         )}
                     </AnimatePresence>
                 </div>
             </main>
             <Footer
-                selectedThemeName={selectedThemeName}
-                onSelectTheme={handleSelectTheme}
+                selectedThemeName={selectedTheme.name}
+                onSelectTheme={(theme) => updatePreferences({ theme })}
             />
         </>
     );

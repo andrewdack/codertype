@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Codertype
 
-## Getting Started
+Practice typing real code in nine languages. Run a timed or snippet-length test, see your speed and accuracy, and sign in to save results to your account.
 
-First, run the development server:
+## Run locally
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Use Node.js 22.18 or later, npm, Python 3.12 or later, and uv.
+
+1. Run `npm ci` and `uv sync --locked`.
+2. Copy `.env.example` to `.env.local`. Fill in the URL and anon key for a local or development Supabase project. The browser and FastAPI both use these settings.
+3. Apply the migration in `supabase/migrations` to that project. With a linked development project and the Supabase CLI, use `supabase db push`.
+4. Start FastAPI and Next.js in separate terminals.
+
+```sh
+uv run --locked --env-file .env.local uvicorn api.index:app --reload --port 8000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+```sh
+npm run dev
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Open [http://localhost:3000](http://localhost:3000). Next.js forwards `/api/py/*` to `FASTAPI_DEV_ORIGIN` when the variable is set in `.env.local`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+For auth, enable email sign-in and configure GitHub and Google in Supabase if you use those providers. Allow the app’s `/auth/callback` URL in Supabase Auth, including the password recovery destination `/auth/callback?next=%2Freset-password%2Fupdate`. Add the appropriate URLs for localhost and each deployed origin. Open confirmation and recovery links in the same browser that started the request.
 
-## Learn More
+## Checks
 
-To learn more about Next.js, take a look at the following resources:
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run build
+uv run --locked python -m unittest discover -s tests -p test_api.py -v
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The API tests use stubbed Supabase responses. With both development servers running, `curl http://localhost:3000/api/py/index` should return `{"status":"ok"}`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Preview and release
 
-## Deploy on Vercel
+Review the migration against the target Supabase project's existing tables and auth triggers before applying it. Apply it before deploying this branch. Configure the two Supabase environment variables in Vercel and leave `FASTAPI_DEV_ORIGIN` unset so Vercel routes `/api/py/*` through `vercel.json`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+In a Vercel preview, sign in, complete a test, and check that the UI confirms the save. Refresh the account page and compare the stored result. Check the matching language and mode in the leaderboard. Also check guest access, email confirmation, password recovery, and a failed save followed by a retry.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The leaderboard lists one best qualifying score per player for the selected filters. It excludes zero-WPM results, accuracy below 50%, and durations outside 1–300 seconds. Scores are measured in the browser and checked for valid ranges when saved.

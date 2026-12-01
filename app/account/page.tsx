@@ -1,5 +1,13 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+
+type UserStats = {
+    tests_completed: number;
+    avg_wpm: number | null;
+    best_wpm: number | null;
+    avg_accuracy: number | null;
+};
+
 export default async function Account() {
     const supabase = await createClient();
 
@@ -11,152 +19,81 @@ export default async function Account() {
         redirect("/signin");
     }
 
-    const { data: profile } = await supabase
-        .from("profiles")
-        .select("username, avatar_url")
-        .eq("id", user.id)
-        .single();
-
-    type UserStats = {
-        tests_completed: number;
-        avg_wpm: number;
-        best_wpm: number;
-        avg_accuracy: number;
-    };
-    const { data: statsRows } = await supabase.rpc("get_user_stats", { uid: user.id });
-    const stats = (statsRows as UserStats[] | null)?.[0] ?? null;
-
-    const recentResults = [
-        {
-            id: 1,
-            language: "python",
-            wpm: 102,
-            accuracy: 97.1,
-            date: "2026-04-11",
-        },
-        {
-            id: 2,
-            language: "javascript",
-            wpm: 88,
-            accuracy: 94.8,
-            date: "2026-04-10",
-        },
-        {
-            id: 3,
-            language: "java",
-            wpm: 79,
-            accuracy: 98.2,
-            date: "2026-04-10",
-        },
-        {
-            id: 4,
-            language: "python",
-            wpm: 95,
-            accuracy: 95.5,
-            date: "2026-04-09",
-        },
-        {
-            id: 5,
-            language: "javascript",
-            wpm: 83,
-            accuracy: 93.1,
-            date: "2026-04-08",
-        },
+    const [profileResponse, statsResponse, resultsResponse] = await Promise.all([
+        supabase.from("profiles").select("username").eq("id", user.id).maybeSingle(),
+        supabase.rpc("codertype_user_stats"),
+        supabase.from("results")
+            .select("id, language, wpm, accuracy, created_at")
+            .eq("user_id", user.id)
+            .order("created_at", { ascending: false })
+            .order("id", { ascending: false })
+            .limit(5),
+    ]);
+    const stats = (statsResponse.data as UserStats[] | null)?.[0];
+    const statCards = [
+        { label: "tests completed", value: stats?.tests_completed ?? 0 },
+        { label: "avg wpm", value: stats?.avg_wpm?.toFixed(1) ?? "—" },
+        { label: "best wpm", value: stats?.best_wpm?.toFixed(1) ?? "—" },
+        { label: "avg accuracy", value: stats?.avg_accuracy == null ? "—" : `${stats.avg_accuracy.toFixed(1)}%` },
     ];
+    const recentResults = resultsResponse.data ?? [];
 
     return (
         <main className="flex flex-col flex-1 items-center gap-8 px-4 sm:px-6 md:px-8 py-8 w-full max-w-360 mx-auto">
-            {/* profile header */}
             <section className="flex flex-col items-center gap-3 w-full pt-8">
-                {/* {profile?.avatar_url ? (
-                    <img
-                        src={profile.avatar_url}
-                        className="w-16 h-16 rounded-full"
-                    />
-                ) : (
-                    <div className="w-16 h-16 rounded-full bg-muted ...">
-                        {user.email?.[0]?.toUpperCase() ?? "?"}
-                    </div>
-                )} */}
                 <div className="flex flex-col items-center gap-1">
                     <h1 className="text-xl text-foreground">
-                        {profile?.username ?? user.email}
+                        {profileResponse.data?.username ?? user.email ?? "your account"}
                     </h1>
                     <p className="text-sm text-muted-foreground">
                         member since{" "}
                         {new Date(user.created_at).toLocaleDateString("en-US", {
                             month: "long",
                             year: "numeric",
+                            timeZone: "UTC",
                         })}
                     </p>
                 </div>
             </section>
 
-            {/* stats grid */}
             <section className="w-full max-w-2xl">
                 <h2 className="text-sm text-muted-foreground mb-3">stats</h2>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="flex flex-col gap-1 border border-border rounded-lg p-4">
-                        <span className="text-2xl text-foreground">
-                            {stats?.tests_completed ?? "—"}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                            tests completed
-                        </span>
-                    </div>
-                    <div className="flex flex-col gap-1 border border-border rounded-lg p-4">
-                        <span className="text-2xl text-foreground">
-                            {stats?.avg_wpm ?? "—"}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                            avg wpm
-                        </span>
-                    </div>
-                    <div className="flex flex-col gap-1 border border-border rounded-lg p-4">
-                        <span className="text-2xl text-foreground">
-                            {stats?.best_wpm ?? "—"}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                            best wpm
-                        </span>
-                    </div>
-                    <div className="flex flex-col gap-1 border border-border rounded-lg p-4">
-                        <span className="text-2xl text-foreground">
-                            {stats?.avg_accuracy != null ? `${stats.avg_accuracy}%` : "—"}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                            avg accuracy
-                        </span>
-                    </div>
-                </div>
+                {statsResponse.error ? (
+                    <p className="text-sm text-destructive">Couldn’t load your stats.</p>
+                ) : (
+                    <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        {statCards.map(({ label, value }) => (
+                            <div key={label} className="flex flex-col-reverse gap-1 border border-border rounded-lg p-4">
+                                <dt className="text-xs text-muted-foreground">{label}</dt>
+                                <dd className="text-2xl text-foreground">{value}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                )}
             </section>
 
-            {/* recent results */}
             <section className="w-full max-w-2xl">
                 <h2 className="text-sm text-muted-foreground mb-3">
                     recent results
                 </h2>
-                <div className="flex flex-col border border-border rounded-lg overflow-hidden">
-                    {recentResults.map((result, i) => (
-                        <div
-                            key={result.id}
-                            className={`flex items-center justify-between px-4 py-3 text-sm ${i < recentResults.length - 1 ? "border-b border-border" : ""}`}
-                        >
-                            <span className="text-muted-foreground w-24">
-                                {result.language}
-                            </span>
-                            <span className="text-foreground">
-                                {result.wpm} wpm
-                            </span>
-                            <span className="text-muted-foreground">
-                                {result.accuracy}%
-                            </span>
-                            <span className="text-muted-foreground text-xs">
-                                {result.date}
-                            </span>
-                        </div>
-                    ))}
-                </div>
+                {resultsResponse.error ? (
+                    <p className="text-sm text-destructive">Couldn’t load your recent results.</p>
+                ) : recentResults.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">Your saved typing tests will appear here.</p>
+                ) : (
+                    <ul className="divide-y divide-border border border-border rounded-lg">
+                        {recentResults.map((result) => (
+                            <li key={result.id} className="grid grid-cols-2 sm:grid-cols-4 items-center gap-2 px-4 py-3 text-sm">
+                                <span className="text-foreground">{result.language}</span>
+                                <span className="text-foreground">{result.wpm == null ? "—" : `${result.wpm.toFixed(1)} wpm`}</span>
+                                <span className="text-foreground">{result.accuracy == null ? "—" : `${result.accuracy.toFixed(1)}%`}</span>
+                                <time dateTime={result.created_at} className="text-foreground text-xs">
+                                    {new Date(result.created_at).toLocaleDateString("en-US", { timeZone: "UTC" })}
+                                </time>
+                            </li>
+                        ))}
+                    </ul>
+                )}
             </section>
         </main>
     );

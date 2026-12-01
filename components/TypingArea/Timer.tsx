@@ -16,7 +16,6 @@ function formatTime(value: number): string {
 
 export default function Timer({
     value,
-    mode,
     isVisible = false,
 }: {
     value: number;

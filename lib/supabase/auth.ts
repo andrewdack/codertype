@@ -40,8 +40,17 @@ export async function signUpWithEmail({
     return supabase.auth.signUp({
         email,
         password,
-        options: { data: { username } },
+        options: {
+            data: { username },
+            emailRedirectTo: `${window.location.origin}/auth/callback`,
+        },
     });
+}
+
+export async function requestPasswordReset(email: string) {
+    const callback = new URL("/auth/callback", window.location.origin);
+    callback.searchParams.set("next", "/reset-password/update");
+    return supabase.auth.resetPasswordForEmail(email, { redirectTo: callback.href });
 }
 
 // sign out

@@ -1,18 +1,20 @@
 import { createClient } from "@/lib/supabase/server";
-import { NextResponse } from "next/server";
 
 export async function GET(request: Request) {
-    const { searchParams, origin } = new URL(request.url);
+    const { searchParams } = new URL(request.url);
     const code = searchParams.get("code");
-    const next = searchParams.get("next") ?? "/account";
+    const isRecovery = searchParams.get("next") === "/reset-password/update";
+    const next = isRecovery ? "/reset-password/update" : "/account";
 
     if (code) {
         const supabase = await createClient();
         const { error } = await supabase.auth.exchangeCodeForSession(code);
         if (!error) {
-            return NextResponse.redirect(`${origin}${next}`);
+            // A relative location keeps the browser on its public origin behind a proxy.
+            return new Response(null, { status: 303, headers: { Location: next } });
         }
     }
 
-    return NextResponse.redirect(`${origin}/signin?error=auth_error`);
+    const failure = isRecovery ? "/reset-password" : "/signin";
+    return new Response(null, { status: 303, headers: { Location: `${failure}?error=auth_error` } });
 }
