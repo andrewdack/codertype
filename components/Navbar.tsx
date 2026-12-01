@@ -1,17 +1,52 @@
 "use client";
 
 import Link from "next/link";
-import { SquareTerminal } from "lucide-react";
+import { Crown, Info, Keyboard, LogOut, Settings, SquareTerminal, User } from "lucide-react";
 import { useEffect, useState } from "react";
-import UserIcon from "./icons/UserIcon";
-import LeaderboardRoundedIcon from "./icons/LeaderboardIcon";
+import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 import { signOutUser } from "@/lib/supabase/auth";
-import { useRouter } from "next/navigation";
+import { useTestRunning } from "@/lib/test-activity";
+import { Tooltip } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
+
+const ICON = "size-5 sm:size-6";
+const ICON_STROKE = 1.5;
+const AUTH_ROUTES = ["/signin", "/createaccount", "/reset-password"];
+
+function isActive(pathname: string, href: string) {
+    return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function NavIcon({ href, label, active, children }: {
+    href: string;
+    label: string;
+    active: boolean;
+    children: React.ReactNode;
+}) {
+    return (
+        <Tooltip content={label}>
+            <Link
+                href={href}
+                aria-label={label}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                    "rounded p-1 transition-colors",
+                    active ? "text-vscode-blue" : "text-muted-foreground hover:text-foreground",
+                )}
+            >
+                {children}
+            </Link>
+        </Tooltip>
+    );
+}
 
 export default function Navbar() {
     const router = useRouter();
-    const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const pathname = usePathname();
+    const running = useTestRunning();
+    // null until the session is known, so signed-in users don't see the signed-out icons flash
+    const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null);
     const [signingOut, setSigningOut] = useState(false);
     const [signOutError, setSignOutError] = useState(false);
 
@@ -43,42 +78,64 @@ export default function Navbar() {
     }
 
     return (
-        <nav className="border-border w-full ">
-            <div className="max-w-360 mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
-                {/* Left side */}
-                <div className="flex items-center gap-4 sm:gap-8">
-                    {/* Logo */}
-                    <Link
-                        href="/"
-                        className="flex items-center gap-2 cursor-pointer"
-                    >
-                        <SquareTerminal className="w-10 h-8 sm:w-12 sm:h-12 text-vscode-blue" />
-                        <span className="font-extrabold text-xl sm:text-3xl text-foreground">
+        <nav
+            aria-label="main"
+            className={cn(
+                "w-full transition-opacity duration-300",
+                running && "opacity-0 hover:opacity-100 focus-within:opacity-100",
+            )}
+        >
+            <div className="max-w-360 mx-auto px-4 sm:px-6 md:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3 sm:gap-6 min-w-0">
+                    <Link href="/" aria-label="codertype home" className="flex items-center gap-2 rounded">
+                        <SquareTerminal className="w-8 h-8 sm:w-12 sm:h-12 text-vscode-blue" strokeWidth={1.75} />
+                        <span className="hidden min-[400px]:inline font-extrabold text-xl sm:text-3xl text-foreground">
                             codertype
                         </span>
                     </Link>
+                    <div className="flex items-center gap-1 sm:gap-3">
+                        <NavIcon href="/" label="test" active={isActive(pathname, "/")}>
+                            <Keyboard className={ICON} strokeWidth={ICON_STROKE} />
+                        </NavIcon>
+                        <NavIcon href="/leaderboard" label="leaderboard" active={isActive(pathname, "/leaderboard")}>
+                            <Crown className={ICON} strokeWidth={ICON_STROKE} />
+                        </NavIcon>
+                        <NavIcon href="/about" label="about" active={isActive(pathname, "/about")}>
+                            <Info className={ICON} strokeWidth={ICON_STROKE} />
+                        </NavIcon>
+                        <NavIcon href="/settings" label="settings" active={isActive(pathname, "/settings")}>
+                            <Settings className={ICON} strokeWidth={ICON_STROKE} />
+                        </NavIcon>
+                    </div>
                 </div>
-                <div className="flex items-center gap-4 sm:gap-8 ">
-                    <Link href="/leaderboard" aria-label="Leaderboard" className="cursor-pointer">
-                        <LeaderboardRoundedIcon className="size-6 transition-colors text-muted-foreground hover:text-foreground " />
-                    </Link>
-                    {isLoggedIn ? (
+                <div className="flex items-center gap-1 sm:gap-3">
+                    {isLoggedIn === null ? (
+                        <span className="block size-7 sm:size-8" aria-hidden />
+                    ) : isLoggedIn ? (
                         <>
-                            <Link href="/account" aria-label="Account">
-                                <UserIcon className="size-6 transition-colors text-muted-foreground hover:text-foreground" />
-                            </Link>
-                            <button type="button" onClick={handleSignOut} disabled={signingOut} className="text-xs text-foreground cursor-pointer hover:text-vscode-blue disabled:opacity-50 whitespace-nowrap">
-                                {signingOut ? "signing out…" : "sign out"}
-                            </button>
+                            <NavIcon href="/account" label="account" active={isActive(pathname, "/account")}>
+                                <User className={ICON} strokeWidth={ICON_STROKE} />
+                            </NavIcon>
+                            <Tooltip content={signingOut ? "signing out…" : "sign out"}>
+                                <button
+                                    type="button"
+                                    aria-label="sign out"
+                                    onClick={handleSignOut}
+                                    disabled={signingOut}
+                                    className="rounded p-1 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+                                >
+                                    <LogOut className={ICON} strokeWidth={ICON_STROKE} />
+                                </button>
+                            </Tooltip>
                         </>
                     ) : (
-                        <Link href="/signin" aria-label="Sign in" className="cursor-pointer">
-                            <UserIcon className="size-6 transition-colors text-muted-foreground hover:text-foreground" />
-                        </Link>
+                        <NavIcon href="/signin" label="sign in" active={AUTH_ROUTES.some((route) => isActive(pathname, route))}>
+                            <User className={ICON} strokeWidth={ICON_STROKE} />
+                        </NavIcon>
                     )}
                 </div>
             </div>
-            {signOutError && <p role="alert" className="px-4 text-center text-xs text-destructive">Couldn’t sign out. Try again.</p>}
+            {signOutError && <p role="alert" className="px-4 text-center text-xs text-destructive">couldn’t sign out. try again.</p>}
         </nav>
     );
 }

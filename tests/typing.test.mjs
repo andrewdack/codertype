@@ -34,3 +34,12 @@ test("only Enter advances past a line end", () => {
         totalErrors: 1,
     });
 });
+
+test("stopOnError=letter holds the caret until the expected character is typed", () => {
+    const start = { typed: "", totalTyped: 0, totalErrors: 0 };
+    const code = "ab\nc";
+    const blocked = applyTyping(start, code, "ax", undefined, { stopOnError: "letter" });
+    assert.deepEqual(blocked, { typed: "a", totalTyped: 2, totalErrors: 1 });
+    const recovered = applyTyping(blocked, code, "b\nc", undefined, { stopOnError: "letter" });
+    assert.deepEqual(recovered, { typed: "ab\nc", totalTyped: 5, totalErrors: 1 });
+});

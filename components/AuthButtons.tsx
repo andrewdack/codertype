@@ -3,6 +3,8 @@
 import { GithubOriginalIcon, GoogleOriginalIcon } from "@devicon/react";
 import { useState } from "react";
 import { signInWithGithub, signInWithGoogle } from "@/lib/supabase/auth";
+import { Button } from "@/components/ui/button";
+import { safeNextPath } from "@/lib/next-path";
 
 export default function AuthButtons() {
     const [pending, setPending] = useState(false);
@@ -13,7 +15,8 @@ export default function AuthButtons() {
         setError(false);
         try {
             const signIn = provider === "google" ? signInWithGoogle : signInWithGithub;
-            const { error } = await signIn();
+            const next = new URLSearchParams(window.location.search).get("next");
+            const { error } = await signIn(next ? safeNextPath(next) : undefined);
             if (error) throw error;
         } catch {
             setError(true);
@@ -22,19 +25,17 @@ export default function AuthButtons() {
         }
     }
 
-    const buttonStyle = "flex items-center justify-center gap-3 px-4 py-3 bg-card rounded-lg hover:bg-muted transition-colors text-foreground font-medium cursor-pointer disabled:opacity-50";
-
     return (
         <div className="flex flex-col gap-3">
-            <button type="button" onClick={() => signIn("google")} disabled={pending} className={buttonStyle}>
+            <Button variant="secondary" onClick={() => signIn("google")} disabled={pending}>
                 <GoogleOriginalIcon className="w-5 h-5" />
                 continue with google
-            </button>
-            <button type="button" onClick={() => signIn("github")} disabled={pending} className={buttonStyle}>
+            </Button>
+            <Button variant="secondary" onClick={() => signIn("github")} disabled={pending}>
                 <GithubOriginalIcon color="white" className="w-5 h-5" />
                 continue with github
-            </button>
-            {error && <p role="alert" className="text-sm text-destructive">Couldn’t start sign-in. Try again.</p>}
+            </Button>
+            {error && <p role="alert" className="text-sm text-destructive">couldn’t start sign-in. try again.</p>}
         </div>
     );
 }
