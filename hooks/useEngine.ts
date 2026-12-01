@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { type Language, type Length, type Snippet, snippetsByLanguage } from "@/lib/snippets";
 import { generateBracketPairs } from "@/utils/bracketMatching";
 import { calculateAccuracyPercentage, calculateAdjustedWPM, calculateRawWPM } from "@/utils/stats";
@@ -46,6 +46,17 @@ function newRun(config: string, snippet: Snippet, repeated = false): Run {
     };
 }
 
+const noopSubscribe = () => () => {};
+
+/** False during the server render and hydration, true afterwards. */
+function useHydrated() {
+    return useSyncExternalStore(noopSubscribe, () => true, () => false);
+}
+
+function randomSnippet(pool: Snippet[]) {
+    return pool[Math.floor(Math.random() * pool.length)] ?? pool[0];
+}
+
 function pickSnippet(pool: Snippet[], previous: Snippet) {
     const otherSnippets = pool.filter((snippet) => snippet.id !== previous.id);
     return otherSnippets[Math.floor(Math.random() * otherSnippets.length)] ?? pool[0];
@@ -86,7 +97,8 @@ export default function useEngine(
     const stopOnError = options?.stopOnError ?? "off";
     const confidenceMode = options?.confidenceMode ?? "off";
     const onKeyFeedback = options?.onKeyFeedback;
-    const config = `${language}:${timerMode}:${countdownSeconds}:${lengthFilter ?? ""}`;
+    const hydrated = useHydrated();
+    const config = `${language}:${timerMode}:${countdownSeconds}:${lengthFilter ?? ""}:${hydrated}`;
     const modeLimit = timerMode === "countdown" ? countdownSeconds * 1000 : 300_000;
     const continuous = timerMode === "countdown" || !lengthFilter;
     const languagePool = snippetsByLanguage[language];
@@ -94,8 +106,9 @@ export default function useEngine(
     const pool = filtered.length ? filtered : languagePool;
     const [run, setRun] = useState(() => newRun(config, pool[0]));
 
-    // Reset the attempt when the test configuration changes.
-    if (run.config !== config) setRun(newRun(config, pool[0]));
+    // Reset the attempt when the test configuration changes. Server renders and
+    // hydration use the first snippet so markup matches; the client picks at random.
+    if (run.config !== config) setRun(newRun(config, randomSnippet(pool)));
 
     const bracketPairs = useMemo(() => generateBracketPairs(run.words), [run.words]);
     const closingPairs = useMemo(
