@@ -80,16 +80,23 @@ export async function deleteAllResults(): Promise<{ deleted?: number; error?: Ac
     return { deleted: Number(data ?? 0) };
 }
 
-let testStartUnavailable = false;
+let testStartSupported: Promise<boolean> | null = null;
 
-/** Bumps profiles.tests_started for a signed-in user. Best-effort; stops trying once the RPC is missing. */
+/** The counter column and RPC ship in the same migration; probe the column so a missing RPC never 404s. */
+function hasTestStartCounter(userId: string): Promise<boolean> {
+    testStartSupported ??= fetchAccountProfile(userId)
+        .then((profile) => profile?.tests_started != null)
+        .catch(() => false);
+    return testStartSupported;
+}
+
+/** Bumps profiles.tests_started for a signed-in user. Best-effort; skipped until the migration is applied. */
 export async function recordTestStart(): Promise<void> {
-    if (testStartUnavailable) return;
     try {
         const { data: { session } } = await supabase.auth.getSession();
-        if (!session) return;
+        if (!session || !(await hasTestStartCounter(session.user.id))) return;
         const { error } = await supabase.rpc("codertype_record_test_start");
-        if (error && actionError(error) === "unavailable") testStartUnavailable = true;
+        if (error && actionError(error) === "unavailable") testStartSupported = Promise.resolve(false);
     } catch {
         // counter is best-effort
     }
