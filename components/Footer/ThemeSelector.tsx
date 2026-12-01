@@ -10,7 +10,7 @@ import {
     dark,
     nightOwl,
 } from "react-syntax-highlighter/dist/esm/styles/hljs";
-import { CaretUp, CaretDown } from "@phosphor-icons/react";
+import { CaretUp, CaretDown, Palette } from "@phosphor-icons/react";
 import { useRef, useState, useEffect, CSSProperties, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { DEFAULT_SETTINGS, type ThemeName } from "@/lib/settings/schema";
@@ -109,10 +109,10 @@ export default function ThemeSelector({
                 type="button"
                 aria-label={`syntax theme: ${selectedThemeName}`}
                 aria-expanded={open}
-                className="inline-flex items-center gap-1 leading-none hover:text-foreground transition-colors"
+                className="inline-flex items-center gap-1 rounded leading-none hover:text-foreground transition-colors"
                 onClick={() => setOpen(!open)}
             >
-                {/* <Palette className="w-4 h-4 sm:w-6 sm:h-6" /> */}
+                <Palette weight="thin" className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 <span className="hidden sm:inline">{selectedThemeName}</span>
                 {open ? (
                     <CaretDown weight="thin" className="w-3 h-3 sm:w-4 sm:h-4" />
