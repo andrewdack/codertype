@@ -154,6 +154,7 @@ export default function CommandPalette() {
 
     function runCommand(command: Command | undefined) {
         if (!command) return;
+        if (!command.preview && settings.theme !== themeBefore) set("theme", themeBefore);
         command.run();
         close(true);
     }
