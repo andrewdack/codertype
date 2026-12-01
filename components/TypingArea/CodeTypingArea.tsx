@@ -9,6 +9,7 @@ import useLineWindow, { VISIBLE_LINES } from "@/hooks/useLineWindow";
 import SyntaxHighlighter from "react-syntax-highlighter";
 import { atomOneDark } from "react-syntax-highlighter/dist/esm/styles/hljs";
 import type { Theme } from "../Footer/ThemeSelector";
+import type { CaretStyleOption, SmoothCaretOption } from "@/lib/settings/schema";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface TypingAreaProps {
@@ -19,6 +20,11 @@ interface TypingAreaProps {
     bracketPairs?: Map<number, number>;
     autoCompleteBrackets?: boolean;
     theme?: Theme;
+    caretStyle?: CaretStyleOption;
+    smoothCaret?: SmoothCaretOption;
+    blindMode?: boolean;
+    fontSize?: number;
+    showLineNumbers?: boolean;
     onType: (characters: string) => void;
     onBackspace: () => void;
 }
@@ -34,6 +40,11 @@ export default function CodeTypingArea({
     bracketPairs,
     autoCompleteBrackets,
     theme = atomOneDark,
+    caretStyle = "line",
+    smoothCaret = "medium",
+    blindMode = false,
+    fontSize,
+    showLineNumbers = true,
     onType,
     onBackspace,
 }: TypingAreaProps) {
@@ -62,13 +73,19 @@ export default function CodeTypingArea({
 
     return (
         <AnimatePresence>
-            <div data-typing-area className="relative rounded-md outline-none focus-within:outline-none focus-within:ring-0 font-mono text-base sm:text-lg md:text-xl lg:text-2xl xl:text-3xl w-full">
+            <div
+                data-typing-area
+                style={fontSize !== undefined ? { fontSize: `min(${fontSize}rem, 6.5vw)`, lineHeight: 1.5 } : undefined}
+                className={`relative rounded-md outline-none focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0 focus-within:outline-none focus-within:ring-0 font-mono w-full ${fontSize === undefined ? "text-base sm:text-lg md:text-xl lg:text-2xl xl:text-3xl" : ""}`}
+            >
                 <div className="flex overflow-x-auto pr-2 pb-3 sm:pr-3 md:pr-4 md:pb-4 w-full">
-                    <LineNumbers
-                        lineCount={VISIBLE_LINES}
-                        startFrom={windowStart + 1}
-                        className="mr-2 sm:mr-3 md:mr-4"
-                    />
+                    {showLineNumbers && (
+                        <LineNumbers
+                            lineCount={VISIBLE_LINES}
+                            startFrom={windowStart + 1}
+                            className="mr-2 sm:mr-3 md:mr-4"
+                        />
+                    )}
                     <motion.div
                         className="relative flex flex-1"
                         initial={{ opacity: 0 }}
@@ -101,6 +118,9 @@ export default function CodeTypingArea({
                             bracketPairs={bracketPairs}
                             autoCompleteBrackets={autoCompleteBrackets}
                             focused={focused}
+                            caretStyle={caretStyle}
+                            smoothCaret={smoothCaret}
+                            blindMode={blindMode}
                         />
                     </motion.div>
                 </div>
