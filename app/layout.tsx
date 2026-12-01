@@ -7,6 +7,7 @@ import { SettingsProvider } from "@/lib/settings";
 import { TestActivityProvider } from "@/lib/test-activity";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toast";
+import PendingResultSaver from "@/components/TypingArea/Results/PendingResultSaver";
 import { MotionProvider } from "@/components/ui/motion";
 import { Analytics } from "@vercel/analytics/next";
 
@@ -43,6 +44,7 @@ export default function RootLayout({
                                 {children}
                                 <Footer />
                                 <Toaster />
+                                <PendingResultSaver />
                             </TooltipProvider>
                         </TestActivityProvider>
                     </SettingsProvider>
