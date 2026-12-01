@@ -4,20 +4,20 @@ import {
     atomOneDark,
     gruvboxDark,
     dracula,
-    atomOneDarkReasonable,
     gradientDark,
     atelierCaveDark,
     solarizedDark,
     dark,
     nightOwl,
 } from "react-syntax-highlighter/dist/esm/styles/hljs";
-import { CaretUp, CaretDown } from "@phosphor-icons/react";
+import { ChevronDown, ChevronUp, Palette } from "lucide-react";
 import { useRef, useState, useEffect, CSSProperties, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { DEFAULT_SETTINGS, type ThemeName } from "@/lib/settings/schema";
 
 export type Theme = { [key: string]: CSSProperties };
 
-export const THEMES: { name: string; style: Theme }[] = [
+export const THEMES: { name: ThemeName; style: Theme }[] = [
     { name: "atom one dark", style: atomOneDark },
     { name: "atelier cave dark", style: atelierCaveDark },
     { name: "dracula", style: dracula },
@@ -28,11 +28,15 @@ export const THEMES: { name: string; style: Theme }[] = [
     { name: "solarized dark", style: solarizedDark },
 ];
 
-export const DEFAULT_THEME = THEMES[0];
+export const DEFAULT_THEME = THEMES.find(({ name }) => name === DEFAULT_SETTINGS.theme) ?? THEMES[0];
+
+export function getTheme(name: ThemeName) {
+    return THEMES.find((theme) => theme.name === name) ?? DEFAULT_THEME;
+}
 
 interface ThemeSelectorProps {
-    selectedThemeName: string;
-    onSelectTheme: (name: string, style: Theme) => void;
+    selectedThemeName: ThemeName;
+    onSelectTheme: (name: ThemeName) => void;
 }
 
 export default function ThemeSelector({
@@ -75,18 +79,20 @@ export default function ThemeSelector({
                         transition={{ duration: 0.05, ease: "easeOut" }}
                     >
                         <ul className="py-1">
-                            {THEMES.map(({ name, style }) => {
+                            {THEMES.map(({ name }) => {
                                 const isSelected = name === selectedThemeName;
                                 return (
                                     <li key={name}>
                                         <button
+                                            type="button"
+                                            aria-pressed={isSelected}
                                             className={`w-full flex items-center px-4 py-2.5 text-left text-sm transition-colors ${
                                                 isSelected
                                                     ? "text-vscode-blue"
                                                     : "text-muted-foreground hover:text-foreground"
                                             }`}
                                             onClick={() => {
-                                                onSelectTheme(name, style);
+                                                onSelectTheme(name);
                                                 setOpen(false);
                                             }}
                                         >
@@ -100,15 +106,18 @@ export default function ThemeSelector({
                 )}
             </AnimatePresence>
             <button
-                className="inline-flex items-center gap-1 leading-none hover:text-foreground transition-colors"
+                type="button"
+                aria-label={`syntax theme: ${selectedThemeName}`}
+                aria-expanded={open}
+                className="inline-flex items-center gap-1 rounded leading-none hover:text-foreground transition-colors"
                 onClick={() => setOpen(!open)}
             >
-                {/* <Palette className="w-4 h-4 sm:w-6 sm:h-6" /> */}
+                <Palette strokeWidth={1.5} className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden />
                 <span className="hidden sm:inline">{selectedThemeName}</span>
                 {open ? (
-                    <CaretDown weight="thin" className="w-3 h-3 sm:w-4 sm:h-4" />
+                    <ChevronDown strokeWidth={1.5} className="w-3 h-3 sm:w-4 sm:h-4" aria-hidden />
                 ) : (
-                    <CaretUp weight="thin" className="w-3 h-3 sm:w-4 sm:h-4" />
+                    <ChevronUp strokeWidth={1.5} className="w-3 h-3 sm:w-4 sm:h-4" aria-hidden />
                 )}
             </button>
         </div>

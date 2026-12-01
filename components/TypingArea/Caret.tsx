@@ -1,11 +1,39 @@
 import { motion } from "framer-motion";
+import { cn } from "@/lib/utils";
+import type { CaretStyleOption, SmoothCaretOption } from "@/lib/settings/schema";
 
-export default function Caret({ blinking = true, visible = true }: { blinking?: boolean; visible?: boolean }) {
-    if (!visible) return null;
+const SMOOTH_DURATIONS: Record<SmoothCaretOption, number> = {
+    off: 0,
+    fast: 0.06,
+    medium: 0.1,
+    slow: 0.18,
+};
+
+const CARET_STYLES: Record<Exclude<CaretStyleOption, "off">, string> = {
+    line: "w-0.5 h-[1.2em] bg-vscode-blue translate-y-[0.15em]",
+    block: "w-[0.62em] h-[1.2em] bg-vscode-blue/40 translate-y-[0.15em] rounded-[1px]",
+    outline: "w-[0.62em] h-[1.2em] border border-vscode-blue bg-transparent translate-y-[0.15em] rounded-[1px]",
+    underline: "w-[0.62em] h-[2px] bg-vscode-blue translate-y-[1.28em]",
+};
+
+export default function Caret({
+    blinking = true,
+    visible = true,
+    style = "line",
+    smooth = "medium",
+}: {
+    blinking?: boolean;
+    visible?: boolean;
+    style?: CaretStyleOption;
+    smooth?: SmoothCaretOption;
+}) {
+    if (!visible || style === "off") return null;
+    const duration = SMOOTH_DURATIONS[smooth];
+
     return (
-        <motion.div
+        <motion.span
             aria-hidden={true}
-            layoutId="caret"
+            layoutId={smooth === "off" ? undefined : "caret"}
             initial={{ opacity: 1 }}
             animate={{ opacity: blinking ? 0 : 1 }}
             exit={{ opacity: 1 }}
@@ -13,9 +41,9 @@ export default function Caret({ blinking = true, visible = true }: { blinking?: 
                 opacity: blinking
                     ? { repeat: Infinity, duration: 0.8, ease: "easeInOut" }
                     : { duration: 0 },
-                layout: { duration: 0.1, ease: "easeOut" },
+                layout: { duration, ease: "easeOut" },
             }}
-            className="inline-block bg-vscode-blue w-0.5 h-3 sm:h-4 md:h-5 lg:h-6 xl:h-7 absolute mt-0.5 sm:mt-1"
+            className={cn("pointer-events-none inline-block absolute", CARET_STYLES[style])}
         />
     );
 }

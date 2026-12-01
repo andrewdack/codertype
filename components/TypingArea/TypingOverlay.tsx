@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import { cn } from "@/lib/utils";
 import Caret from "./Caret";
 import { State } from "@/hooks/useEngine";
+import type { CaretStyleOption, SmoothCaretOption } from "@/lib/settings/schema";
 
 interface TypingOverlayProps {
     code: string;
@@ -10,9 +11,11 @@ interface TypingOverlayProps {
     charOffset?: number;    // where the visible window starts in the full code
     visibleLength?: number; // how many chars of code to render
     bracketPairs?: Map<number, number>;
-    correctlyTypedOpenings?: Set<number>;
     autoCompleteBrackets?: boolean;
     focused?: boolean;
+    caretStyle?: CaretStyleOption;
+    smoothCaret?: SmoothCaretOption;
+    blindMode?: boolean;
 }
 
 export default function TypingOverlay({
@@ -22,30 +25,28 @@ export default function TypingOverlay({
     charOffset = 0,
     visibleLength,
     bracketPairs = new Map(),
-    correctlyTypedOpenings = new Set(),
     autoCompleteBrackets = true,
     focused = true,
+    caretStyle = "line",
+    smoothCaret = "medium",
+    blindMode = false,
 }: TypingOverlayProps) {
     const endOffset = visibleLength !== undefined ? charOffset + visibleLength : code.length;
     const chars = code.split("").slice(charOffset, endOffset);
 
-    // all indices here are full-code indices, matching bracketPairs and correctlyTypedOpenings
+    // Use full-code indices so pairs can span the visible window.
     const isAutoCompletedClosing = (fullIndex: number): boolean => {
         if (!autoCompleteBrackets) return false;
         for (const [opening, closing] of bracketPairs.entries()) {
             if (closing === fullIndex) {
-                const cursorPos = typed.length;
-                const openingTypedCorrectly =
-                    (cursorPos === opening + 1 && typed[opening] === code[opening]) ||
-                    (typed.length > opening && typed[opening] === code[opening]);
-                if (openingTypedCorrectly) return true;
+                return typed[opening] === code[opening];
             }
         }
         return false;
     };
 
     return (
-        <pre className="absolute inset-0 m-0">
+        <pre aria-hidden="true" className="absolute inset-0 m-0">
             <code>
                 {chars.map((char, i) => {
                     const fullIndex = i + charOffset;
@@ -58,12 +59,19 @@ export default function TypingOverlay({
 
                     return (
                         <Fragment key={fullIndex}>
-                            {isCursor && <Caret blinking={state !== "run"} visible={focused} />}
+                            {isCursor && (
+                                <Caret
+                                    blinking={state !== "run"}
+                                    visible={focused}
+                                    style={caretStyle}
+                                    smooth={smoothCaret}
+                                />
+                            )}
                             {isNewline ? (
                                 // newline UI
                                 <span
                                     className={
-                                        isIncorrect
+                                        isIncorrect && !blindMode
                                             ? "text-red-400"
                                             : "text-transparent"
                                     }
@@ -76,9 +84,9 @@ export default function TypingOverlay({
                                 <span
                                     className={cn(
                                         "text-slate-700 opacity-75",
-                                        isCorrect &&
+                                        (isCorrect || (isIncorrect && blindMode)) &&
                                             "text-transparent",
-                                        isIncorrect &&
+                                        isIncorrect && !blindMode &&
                                             "bg-red-500/30 text-transparent",
                                         isAutoClosed &&
                                             "text-transparent",
@@ -90,7 +98,9 @@ export default function TypingOverlay({
                         </Fragment>
                     );
                 })}
-                {typed.length >= code.length && <Caret visible={focused} />}
+                {typed.length >= code.length && (
+                    <Caret visible={focused} style={caretStyle} smooth={smoothCaret} />
+                )}
             </code>
         </pre>
     );

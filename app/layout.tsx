@@ -1,18 +1,28 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import { cn } from "@/lib/utils";
 import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer/Footer";
+import { SettingsProvider } from "@/lib/settings";
+import { TestActivityProvider } from "@/lib/test-activity";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { Toaster } from "@/components/ui/toast";
+import CommandPalette from "@/components/CommandPalette";
+import PendingResultSaver from "@/components/TypingArea/Results/PendingResultSaver";
+import { MotionProvider } from "@/components/ui/motion";
 import { Analytics } from "@vercel/analytics/next";
 
 const jetbrainsMono = JetBrains_Mono({
     subsets: ["latin"],
-    variable: "--font-mono",
-    fallback: ["monospace"],
+    variable: "--font-jetbrains-mono",
+    display: "swap",
 });
 
 export const metadata: Metadata = {
-    title: "Codertype | Minimalist typing practice for programmers",
+    title: {
+        default: "codertype | minimalist typing practice for programmers",
+        template: "%s | codertype",
+    },
     description: "Minimalist typing practice for programmers",
     icons: {
         icon: "/icon.svg",
@@ -25,10 +35,22 @@ export default function RootLayout({
     children: React.ReactNode;
 }>) {
     return (
-        <html lang="en" className={cn(jetbrainsMono.variable)}>
+        <html lang="en" className={jetbrainsMono.variable}>
             <body className="font-mono antialiased dark min-h-screen flex flex-col">
-                <Navbar />
-                {children}
+                <MotionProvider>
+                    <SettingsProvider>
+                        <TestActivityProvider>
+                            <TooltipProvider>
+                                <Navbar />
+                                {children}
+                                <Footer />
+                                <Toaster />
+                                <CommandPalette />
+                                <PendingResultSaver />
+                            </TooltipProvider>
+                        </TestActivityProvider>
+                    </SettingsProvider>
+                </MotionProvider>
                 <Analytics />
             </body>
         </html>

@@ -2,7 +2,7 @@
 
 import { useState, useRef } from "react";
 import { CaretDown } from "@phosphor-icons/react";
-import { Language, LANGUAGE_ICONS as ICONS } from "@/lib/snippets";
+import { LABELS, Language, LANGUAGE_ICONS as ICONS } from "@/lib/snippets";
 import LanguageModal from "./LanguageModal";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -69,7 +69,7 @@ export default function LanguageSelector({
                                     : "var(--muted-foreground)"
                             }
                         />
-                        <span>{selectedLanguage}</span>
+                        <span>{LABELS[selectedLanguage]}</span>
                         <CaretDown weight="thin" className="w-3 h-3" />
                     </button>
                     <LanguageModal

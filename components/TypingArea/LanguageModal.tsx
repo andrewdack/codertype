@@ -3,7 +3,7 @@
 import React, { useEffect, useCallback, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "@phosphor-icons/react";
-import { Language, LANGUAGES, LANGUAGE_ICONS as ICONS } from "@/lib/snippets";
+import { LABELS, Language, LANGUAGES, LANGUAGE_ICONS as ICONS } from "@/lib/snippets";
 
 interface LanguageModalProps {
     isOpen: boolean;
@@ -61,6 +61,9 @@ export default function LanguageModal({
                 >
                     {/* card positioned directly over the button, centered on its midpoint */}
                     <motion.div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="languages"
                         className="absolute bg-background border border-border rounded-lg w-64 shadow-2xl"
                         onClick={(e) => e.stopPropagation()}
                         style={{
@@ -78,6 +81,8 @@ export default function LanguageModal({
                                 languages
                             </span>
                             <button
+                                type="button"
+                                aria-label="close"
                                 onClick={onClose}
                                 className="text-muted-foreground hover:text-foreground transition-colors"
                             >
@@ -111,7 +116,7 @@ export default function LanguageModal({
                                                           : "var(--muted-foreground)"
                                                 }
                                             />
-                                            <span className="text-sm">{lang}</span>
+                                            <span className="text-sm">{LABELS[lang]}</span>
                                         </button>
                                     </li>
                                 );

@@ -1,23 +1,19 @@
-import { useCallback, useState, useEffect, useMemo, useRef } from "react";
-import useSnippet from "./useSnippet";
-import useTimer, { TimerMode } from "./useTimer";
-import useTypings from "./useTypings";
-import {
-    type Language,
-    type Length,
-    type Snippet,
-    snippetsByLanguage,
-} from "@/lib/snippets";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { type Language, type Length, type Snippet, snippetsByLanguage } from "@/lib/snippets";
 import { generateBracketPairs } from "@/utils/bracketMatching";
+import { calculateAccuracyPercentage, calculateAdjustedWPM, calculateRawWPM } from "@/utils/stats";
+import { type ConfidenceModeOption, type StopOnErrorOption } from "@/lib/settings/schema";
+import { applyTyping, type Typing } from "@/utils/typing";
 import { VISIBLE_LINES } from "./useLineWindow";
-import {
-    calculateAccuracyPercentage,
-    calculateAdjustedWPM,
-    calculateRawWPM,
-} from "@/utils/stats";
 
 export type State = "start" | "run" | "finish";
-export type { TimerMode };
+export type TimerMode = "countdown" | "stopwatch";
+
+export type EngineOptions = {
+    stopOnError?: StopOnErrorOption;
+    confidenceMode?: ConfidenceModeOption;
+    onKeyFeedback?: (feedback: { correct: boolean }) => void;
+};
 
 export type WPMpoint = {
     timeMs: number;
@@ -29,243 +25,210 @@ export type WPMpoint = {
     totalTyped: number;
 };
 
+type Run = Typing & {
+    config: string;
+    snippet: Snippet;
+    words: string;
+    lastSnippet: Snippet;
+    state: State;
+    startedAt: number;
+    timeMs: number;
+    history: WPMpoint[];
+    /** True when this run replays the previous run's snippet. */
+    repeated: boolean;
+};
+
+function newRun(config: string, snippet: Snippet, repeated = false): Run {
+    return {
+        config, snippet, words: snippet.code, lastSnippet: snippet,
+        state: "start", typed: "", totalTyped: 0, totalErrors: 0,
+        startedAt: 0, timeMs: 0, history: [], repeated,
+    };
+}
+
+const noopSubscribe = () => () => {};
+
+/** False during the server render and hydration, true afterwards. */
+function useHydrated() {
+    return useSyncExternalStore(noopSubscribe, () => true, () => false);
+}
+
+function randomSnippet(pool: Snippet[]) {
+    return pool[Math.floor(Math.random() * pool.length)] ?? pool[0];
+}
+
+function pickSnippet(pool: Snippet[], previous: Snippet) {
+    const otherSnippets = pool.filter((snippet) => snippet.id !== previous.id);
+    return otherSnippets[Math.floor(Math.random() * otherSnippets.length)] ?? pool[0];
+}
+
+function recordProgress(run: Run, timeMs: number): Run {
+    const previous = run.history.at(-1);
+    const timeSec = Math.floor(timeMs / 1000);
+    if (timeSec <= (previous?.timeSec ?? 0)) return run;
+
+    const rawWpm = calculateRawWPM(run.totalTyped, timeMs);
+    const accuracy = calculateAccuracyPercentage(run.totalErrors, run.totalTyped);
+    const burstTyped = run.totalTyped - (previous?.totalTyped ?? 0);
+    const burstErrors = run.totalErrors - (previous?.errors ?? 0);
+    const burstWpm = calculateAdjustedWPM(
+        calculateRawWPM(burstTyped, timeMs - (previous?.timeMs ?? 0)),
+        calculateAccuracyPercentage(burstErrors, burstTyped),
+    );
+
+    return {
+        ...run,
+        timeMs,
+        history: [...run.history, {
+            timeMs, timeSec, rawWpm, adjWpm: calculateAdjustedWPM(rawWpm, accuracy),
+            burstWpm, errors: run.totalErrors, totalTyped: run.totalTyped,
+        }],
+    };
+}
+
 export default function useEngine(
-    language: Language = "javascript",
+    language: Language,
     timerMode: TimerMode,
     countdownSeconds: number,
     lengthFilter?: Length,
-    focused: boolean = true,
+    autoCompleteBrackets = true,
+    options?: EngineOptions,
 ) {
-    const [state, setState] = useState<State>("start");
-    const { snippet, nextSnippet } = useSnippet(language, lengthFilter);
-    const {
-        value: timerValue,
-        start: startTimer,
-        reset: resetTimer,
-    } = useTimer(timerMode, countdownSeconds);
+    const stopOnError = options?.stopOnError ?? "off";
+    const confidenceMode = options?.confidenceMode ?? "off";
+    const onKeyFeedback = options?.onKeyFeedback;
+    const hydrated = useHydrated();
+    const config = `${language}:${timerMode}:${countdownSeconds}:${lengthFilter ?? ""}:${hydrated}`;
+    const modeLimit = timerMode === "countdown" ? countdownSeconds * 1000 : 300_000;
+    const continuous = timerMode === "countdown" || !lengthFilter;
+    const languagePool = snippetsByLanguage[language];
+    const filtered = lengthFilter ? languagePool.filter((s) => s.length === lengthFilter) : languagePool;
+    const pool = filtered.length ? filtered : languagePool;
+    const [run, setRun] = useState(() => newRun(config, pool[0]));
 
-    const [autoCompleteBrackets, setAutoCompleteBrackets] = useState(true);
+    // Reset the attempt when the test configuration changes. Server renders and
+    // hydration use the first snippet so markup matches; the client picks at random.
+    if (run.config !== config) setRun(newRun(config, randomSnippet(pool)));
 
-    // true for countdown and infinite-time stopwatch (not length mode)
-    const useInfiniteSnippets = timerMode === "countdown" || (timerMode === "stopwatch" && !lengthFilter);
-
-    // appended snippets for infinite countdown mode
-    const [appendedSnippets, setAppendedSnippets] = useState<Snippet[]>([]);
-    const lastAppendedIdRef = useRef<string>(snippet.id);
-
-    const appendNextSnippet = useCallback(() => {
-        const pool = snippetsByLanguage[language];
-        let next = pool[Math.floor(Math.random() * pool.length)];
-        let attempts = 0;
-        while (next.id === lastAppendedIdRef.current && attempts++ < 5) {
-            next = pool[Math.floor(Math.random() * pool.length)];
-        }
-        lastAppendedIdRef.current = next.id;
-        setAppendedSnippets((prev) => [...prev, next]);
-    }, [language]);
-
-    // reset appended snippets when base snippet changes (restart / language change);
-    // pre-append if base snippet is too short to fill the visible window
-    useEffect(() => {
-        setAppendedSnippets([]);
-        lastAppendedIdRef.current = snippet.id;
-        if (useInfiniteSnippets && snippet.code.split("\n").length < VISIBLE_LINES) {
-            appendNextSnippet();
-        }
-    }, [snippet.id, snippet.code, appendNextSnippet, useInfiniteSnippets]);
-
-    const words = useMemo(
-        () => 
-        appendedSnippets.length === 0
-            ? snippet.code
-            : [snippet.code, ...appendedSnippets.map((s) => s.code)].join("\n\n"),
-        [snippet.code, appendedSnippets],
+    const bracketPairs = useMemo(() => generateBracketPairs(run.words), [run.words]);
+    const closingPairs = useMemo(
+        () => new Map(Array.from(bracketPairs, ([opening, closing]) => [closing, opening])),
+        [bracketPairs],
     );
 
-    const [startTime, setStartTime] = useState(-1);
-    const [endTime, setEndTime] = useState(-1);
+    function restart() {
+        setRun(newRun(config, pickSnippet(pool, run.snippet)));
+    }
 
-    const [wpmHistory, setWpmHistory] = useState<WPMpoint[]>([]);
-
-    const bracketPairs = useMemo(() => generateBracketPairs(words), [words]);
-
-    const [correctlyTypedOpenings, setCorrectlyTypedOpenings] = useState<
-        Set<number>
-    >(new Set());
-
-    const {
-        typed,
-        cursor,
-        clearTyped,
-        resetTotalTyped,
-        totalTyped,
-        totalErrors,
-    } = useTypings(
-        state !== "finish" && focused,
-        words,
-        bracketPairs,
-        correctlyTypedOpenings,
-        setCorrectlyTypedOpenings,
-        autoCompleteBrackets,
-    );
-
-    const isStarting = state === "start" && cursor > 0;
-    const areWordsFinished = typed.length === words.length;
-
-    const calculatedErrors = useMemo(() => totalErrors, [totalErrors]);
-
-    // refs so the interval always reads current values without being a dep
-    const totalTypedRef = useRef(totalTyped);
-    const totalErrorsRef = useRef(totalErrors);
-    const startTimeRef = useRef(startTime);
-    useEffect(() => {
-        totalTypedRef.current = totalTyped;
-    }, [totalTyped]);
-    useEffect(() => {
-        totalErrorsRef.current = totalErrors;
-    }, [totalErrors]);
-    useEffect(() => {
-        startTimeRef.current = startTime;
-    }, [startTime]);
-
-    useEffect(() => {
-        if (isStarting) {
-            setState("run");
-            startTimer();
-            setStartTime(Date.now());
-        }
-    }, [isStarting, startTimer, cursor]);
-
-    // only countdown mode ends the test when time runs out
-    useEffect(() => {
-        if (timerMode === "countdown" && timerValue <= 0) {
-            resetTimer();
-            setState("finish");
-            setEndTime(Date.now());
-        }
-    }, [timerValue, timerMode, resetTimer]);
-
-    // in infinite-snippet modes, append before the user reaches the end
-    useEffect(() => {
-        if (!useInfiniteSnippets || state !== "run") return;
-        const linesRemaining = words.slice(typed.length).split("\n").length;
-        if (linesRemaining > VISIBLE_LINES * 2) return;
-        appendNextSnippet();
-    }, [typed, words, useInfiniteSnippets, state, appendNextSnippet]);
-
-    // words finishing only ends the run in non-infinite modes (length mode)
-    useEffect(() => {
-        if (areWordsFinished && !useInfiniteSnippets) {
-            resetTimer();
-            setState("finish");
-            setEndTime(Date.now());
-        }
-    }, [cursor, words, typed, areWordsFinished, resetTimer, useInfiniteSnippets]);
-
-    // stopwatch modes cap at 5 minutes
-    useEffect(() => {
-        if (timerMode === "stopwatch" && timerValue >= 300) {
-            resetTimer();
-            setState("finish");
-            setEndTime(Date.now());
-        }
-    }, [timerValue, timerMode, resetTimer]);
-
-    useEffect(() => {
-        if (!autoCompleteBrackets) {
-            setCorrectlyTypedOpenings(new Set());
-        }
-    }, [autoCompleteBrackets]);
-
-    // wpm tracking over time — only restarts when state changes, reads latest values via refs
-    const prevTotalTypedRef = useRef(0);
-    const prevTotalErrorsRef = useRef(0);
-    useEffect(() => {
-        if (state !== "run") return;
-
-        // reset burst baselines when the interval starts
-        prevTotalTypedRef.current = totalTypedRef.current;
-        prevTotalErrorsRef.current = totalErrorsRef.current;
-
-        const interval = setInterval(() => {
-            const elapsed = Date.now() - startTimeRef.current;
-            const seconds = Math.floor(elapsed / 1000);
-            if (elapsed <= 0 || seconds <= 0) return;
-
-            const rawWpm = parseFloat(
-                calculateRawWPM(totalTypedRef.current, elapsed).toFixed(2),
-            );
-            const adjWpm = parseFloat(
-                calculateAdjustedWPM(
-                    rawWpm,
-                    calculateAccuracyPercentage(
-                        totalErrorsRef.current,
-                        totalTypedRef.current,
-                    ),
-                ).toFixed(2),
-            );
-
-            // chars and errors in the last 1 second → accuracy-adjusted burst wpm
-            const burstTyped = totalTypedRef.current - prevTotalTypedRef.current;
-            const burstErrors = totalErrorsRef.current - prevTotalErrorsRef.current;
-            const burstWpm = parseFloat(
-                calculateAdjustedWPM(
-                    calculateRawWPM(burstTyped, 1000),
-                    calculateAccuracyPercentage(burstErrors, burstTyped),
-                ).toFixed(2),
-            );
-            prevTotalTypedRef.current = totalTypedRef.current;
-            prevTotalErrorsRef.current = totalErrorsRef.current;
-
-            setWpmHistory((prev) => [
-                ...prev,
-                {
-                    timeMs: elapsed,
-                    timeSec: seconds,
-                    rawWpm,
-                    adjWpm,
-                    burstWpm,
-                    errors: totalErrorsRef.current,
-                    totalTyped: totalTypedRef.current,
-                },
-            ]);
-        }, 1000);
-        return () => clearInterval(interval);
-    }, [state]);
+    /** Starts over on the same snippet. */
+    function repeat() {
+        setRun(newRun(config, run.snippet, true));
+    }
 
     const finish = useCallback(() => {
-        resetTimer();
-        setState("finish");
-        setEndTime(Date.now());
-    }, [resetTimer]);
+        const now = performance.now();
+        setRun((current) => {
+            if (current.state !== "run") return current;
+            const timeMs = Math.min(Math.max(now - current.startedAt, 1), modeLimit);
+            return { ...recordProgress(current, timeMs), timeMs, state: "finish" };
+        });
+    }, [modeLimit]);
 
-    const restart = useCallback(() => {
-        resetTimer();
-        resetTotalTyped();
-        setState("start");
-        nextSnippet();
-        clearTyped();
-        setCorrectlyTypedOpenings(new Set());
-        setWpmHistory([]);
-        setAppendedSnippets([]);
-    }, [clearTyped, nextSnippet, resetTimer, resetTotalTyped]);
+    useEffect(() => {
+        if (run.state !== "run") return;
+
+        const deadline = run.startedAt + modeLimit;
+        const endTimer = window.setTimeout(finish, Math.ceil(Math.max(0, deadline - performance.now())));
+        const sampleTimer = window.setInterval(() => {
+            const now = performance.now();
+            setRun((current) => current.state === "run"
+                ? recordProgress(current, Math.min(now - current.startedAt, modeLimit))
+                : current);
+        }, 1000);
+
+        return () => {
+            window.clearTimeout(endTimer);
+            window.clearInterval(sampleTimer);
+        };
+    }, [finish, modeLimit, run.startedAt, run.state]);
+
+    function typeCharacters(characters: string) {
+        const now = performance.now();
+        if (run.state === "run" && now - run.startedAt >= modeLimit) {
+            finish();
+            return;
+        }
+        if (run.state !== "finish" && onKeyFeedback) {
+            const preview = applyTyping(
+                run,
+                run.words,
+                characters,
+                autoCompleteBrackets ? closingPairs : undefined,
+                { stopOnError },
+            );
+            if (preview.totalTyped > run.totalTyped) {
+                onKeyFeedback({ correct: preview.totalErrors === run.totalErrors });
+            }
+        }
+        const nextSnippet = continuous ? pickSnippet(languagePool, run.lastSnippet) : null;
+
+        setRun((current) => {
+            if (current.state === "finish") return current;
+            const typing = applyTyping(
+                current,
+                current.words,
+                characters,
+                autoCompleteBrackets ? closingPairs : undefined,
+                { stopOnError },
+            );
+            if (typing.totalTyped === current.totalTyped) return current;
+            const startedAt = current.state === "start" ? now : current.startedAt;
+            const next: Run = { ...current, ...typing, startedAt, state: "run" };
+
+            if (!continuous && typing.typed.length >= current.words.length) {
+                const timeMs = Math.max(now - startedAt, 1);
+                return { ...recordProgress(next, timeMs), state: "finish", timeMs };
+            }
+            const linesRemaining = current.words.slice(typing.typed.length).split("\n").length;
+            if (nextSnippet && linesRemaining <= VISIBLE_LINES * 2) {
+                next.words += `\n\n${nextSnippet.code}`;
+                next.lastSnippet = nextSnippet;
+            }
+            return next;
+        });
+    }
+
+    function backspace() {
+        if (confidenceMode === "on") return;
+        setRun((current) => {
+            if (current.state !== "run" || !current.typed) return current;
+            const last = current.words[current.typed.length - 1];
+            if (last === "\t" || last === "\n") return current;
+            return { ...current, typed: current.typed.slice(0, -1) };
+        });
+    }
+
+    const elapsedSeconds = Math.floor(run.timeMs / 1000);
+    const timerValue = timerMode === "countdown" ? Math.max(0, countdownSeconds - elapsedSeconds) : elapsedSeconds;
 
     return {
-        state,
-        words,
+        state: run.state,
+        words: run.words,
         timerValue,
         timerMode,
-        typed,
-        errors: calculatedErrors,
-        durationMilliseconds: endTime - startTime,
-        totalTyped,
+        typed: run.typed,
+        errors: run.totalErrors,
+        durationMilliseconds: run.timeMs,
+        totalTyped: run.totalTyped,
         finish,
         restart,
-        snippet,
+        repeat,
+        repeated: run.repeated,
+        snippet: run.snippet,
         bracketPairs,
-        correctlyTypedOpenings,
         autoCompleteBrackets,
-        setAutoCompleteBrackets,
-        wpmHistory
+        wpmHistory: run.history,
+        typeCharacters,
+        backspace,
     };
 }

@@ -1,134 +1,120 @@
+"use client";
+
 import {
-    LineChart,
-    Line,
-    XAxis,
-    YAxis,
-    ResponsiveContainer,
-    Tooltip,
-    Legend,
     CartesianGrid,
     ComposedChart,
+    Line,
+    ResponsiveContainer,
     Scatter,
+    Tooltip,
+    XAxis,
+    YAxis,
 } from "recharts";
 import { WPMpoint } from "@/hooks/useEngine";
 
-function convertMsToSecString() {}
-export default function StatChart({
-    statHistory,
-}: {
-    statHistory: WPMpoint[];
-}) {
-    function getHighestWpmType(): "adjWpm" | "rawWpm" | "burstWpm" {
-        let highestType: "adjWpm" | "rawWpm" | "burstWpm" = "burstWpm";
-        let wpmMax = statHistory[0].burstWpm;
+const AXIS = { stroke: "var(--faint)", tick: { fill: "var(--muted-foreground)", fontSize: 12 }, tickLine: false } as const;
+const SERIES = [
+    { key: "wpm", label: "wpm", swatch: "bg-vscode-blue h-0.5" },
+    { key: "raw", label: "raw", swatch: "bg-muted-foreground h-0.5" },
+    { key: "errors", label: "errors", swatch: "text-destructive" },
+] as const;
 
-        statHistory.forEach((point) => {
-            let burstWpm = point.burstWpm;
-            let rawWpm = point.rawWpm;
-            let adjWpm = point.adjWpm;
+function ErrorMark({ cx, cy }: { cx?: number; cy?: number }) {
+    if (cx === undefined || cy === undefined) return null;
+    const r = 3.5;
+    return (
+        <path
+            d={`M${cx - r},${cy - r}L${cx + r},${cy + r}M${cx + r},${cy - r}L${cx - r},${cy + r}`}
+            stroke="var(--destructive)"
+            strokeWidth={1.5}
+        />
+    );
+}
 
-            if (burstWpm >= wpmMax) {
-                highestType = "burstWpm";
-                wpmMax = burstWpm;
-            } else if (rawWpm >= wpmMax) {
-                highestType = "rawWpm";
-                wpmMax = rawWpm;
-            } else if (adjWpm >= wpmMax) {
-                highestType = "adjWpm";
-                wpmMax = adjWpm;
-            }
-        });
-        return highestType;
+export default function StatChart({ statHistory }: { statHistory: WPMpoint[] }) {
+    if (statHistory.length < 2) {
+        return (
+            <p role="status" className="flex h-full min-h-32 items-center justify-center px-4 text-center text-sm text-muted-foreground">
+                this run was too short to chart.
+            </p>
+        );
     }
 
-    const highestWpmType = getHighestWpmType();
-    return (
-        <ResponsiveContainer width="100%" height="100%" className="pl-4 pt-5">
-            <ComposedChart
-                data={statHistory}
-                margin={{
-                    top: 20,
-                    right: 10,
-                    bottom: 5,
-                    left: 0,
-                }}
-                // style={{paddingTop: 20}}
-            >
-                <CartesianGrid opacity={0.2} stroke="var(--muted-foreground)" />
-                <XAxis dataKey="timeSec" label={{ value: "seconds", dy: 20 }} />
-                <YAxis
-                    yAxisId="left"
-                    dataKey={highestWpmType}
-                    width="auto"
-                    label={{
-                        value: "words per minute",
-                        angle: -90,
-                        dx: -20,
-                        position: "center",
-                    }}
-                />
-                <YAxis
-                    yAxisId="right"
-                    orientation="right"
-                    dataKey="errors"
-                    label={{
-                        value: "errors",
-                        angle: 90,
-                        dx: 20,
-                        position: "center",
-                    }}
-                />
-                <Tooltip
-                    cursor={{ stroke: "var(--muted-foreground)" }}
-                    contentStyle={{
-                        background: "var(--card)",
-                        borderColor: "var(--background)",
-                        borderRadius: "8px",
-                    }}
-                    labelFormatter={() => ""}
-                    formatter={(value) =>
-                        typeof value === "number" ? value.toFixed(0) : value
-                    }
-                />
+    const data = statHistory.map((point, i) => {
+        const newErrors = point.errors - (statHistory[i - 1]?.errors ?? 0);
+        return { ...point, newErrors: newErrors > 0 ? newErrors : null };
+    });
 
-                <Line
-                    type="monotone"
-                    dataKey="rawWpm"
-                    dot={false}
-                    strokeWidth={2}
-                    stroke="var(--muted-foreground)"
-                    strokeDasharray="4 2"
-                    name="raw"
-                />
-                <Line
-                    type="monotone"
-                    dataKey="burstWpm"
-                    dot={false}
-                    strokeWidth={2}
-                    stroke="#93c5fd"
-                    name="burst"
-                />
-                <Line
-                    type="monotone"
-                    dataKey="errors"
-                    stroke="#fca5a5"
-                    name="errors"
-                    dot={false}
-                    strokeWidth={1}
-                    strokeDasharray="4 2"
-                    yAxisId='right'
-                />
-                <Line
-                    type="monotone"
-                    dataKey="adjWpm"
-                    dot={false}
-                    strokeWidth={4}
-                    stroke="var(--vscode-blue)"
-                    name="wpm"
-                />
-                {/* <Scatter name="errors" dataKey="errors" fill="red"/> */}
-                <Legend align="right"></Legend>
-            </ComposedChart>
-        </ResponsiveContainer>
+    return (
+        <figure className="flex h-full w-full flex-col gap-2" aria-label="wpm over time">
+            <figcaption className="flex justify-end gap-4 text-xs text-muted-foreground">
+                {SERIES.map(({ key, label, swatch }) => (
+                    <span key={key} className="inline-flex items-center gap-1.5">
+                        {key === "errors" ? (
+                            <span aria-hidden className={`${swatch} leading-none`}>×</span>
+                        ) : (
+                            <span aria-hidden className={`${swatch} inline-block w-3 rounded-full`} />
+                        )}
+                        {label}
+                    </span>
+                ))}
+            </figcaption>
+            <div className="h-44 w-full min-w-0 sm:h-52">
+                <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 176 }}>
+                    <ComposedChart data={data} margin={{ top: 8, right: 0, bottom: 0, left: 0 }}>
+                        <CartesianGrid vertical={false} stroke="var(--border)" />
+                        <XAxis dataKey="timeSec" {...AXIS} minTickGap={16} tickFormatter={(value) => `${value}s`} />
+                        <YAxis yAxisId="wpm" {...AXIS} width={36} allowDecimals={false} domain={[0, "auto"]} />
+                        <YAxis
+                            yAxisId="errors"
+                            orientation="right"
+                            {...AXIS}
+                            width={24}
+                            allowDecimals={false}
+                            domain={[0, (max: number) => Math.max(1, max)]}
+                        />
+                        <Tooltip
+                            cursor={{ stroke: "var(--faint)" }}
+                            contentStyle={{
+                                background: "var(--card)",
+                                border: "1px solid var(--border)",
+                                borderRadius: "10px",
+                                fontSize: 12,
+                            }}
+                            labelStyle={{ color: "var(--muted-foreground)" }}
+                            labelFormatter={(label) => `${label}s`}
+                            formatter={(value, name) => [typeof value === "number" ? Math.round(value) : value, name]}
+                        />
+                        <Line
+                            type="monotone"
+                            dataKey="rawWpm"
+                            yAxisId="wpm"
+                            name="raw"
+                            dot={false}
+                            strokeWidth={1.5}
+                            stroke="var(--muted-foreground)"
+                            isAnimationActive={false}
+                        />
+                        <Line
+                            type="monotone"
+                            dataKey="adjWpm"
+                            yAxisId="wpm"
+                            name="wpm"
+                            dot={false}
+                            strokeWidth={2.5}
+                            stroke="var(--vscode-blue)"
+                            isAnimationActive={false}
+                        />
+                        <Scatter
+                            dataKey="newErrors"
+                            yAxisId="errors"
+                            name="errors"
+                            shape={ErrorMark}
+                            isAnimationActive={false}
+                        />
+                    </ComposedChart>
+                </ResponsiveContainer>
+            </div>
+        </figure>
     );
 }
