@@ -41,7 +41,7 @@ export function ActivityHeatmap({ results }: { results: ResultRow[] }) {
     return (
         <Section title="activity" description={`${plural(data.total, "test")} in the last year`} id="activity">
             <div className="flex flex-col gap-3 rounded-lg bg-card p-4">
-                <div ref={scroller} className="overflow-x-auto pb-1">
+                <div ref={scroller} className="overflow-x-auto pb-1 [scrollbar-color:var(--muted)_transparent] [scrollbar-width:thin]">
                     <div
                         role="img"
                         aria-label={`tests per day over the last year: ${plural(data.total, "test")}, ${summary}`}

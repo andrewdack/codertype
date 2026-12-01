@@ -86,12 +86,12 @@ export function ResultHistory({ results, truncated }: { results: ResultRow[]; tr
                         <Table caption="result history">
                             <TableHead>
                                 <tr>
-                                    <SortHeader label="wpm" column="wpm" sort={sort} onSort={onSort} className="pl-4" />
-                                    <SortHeader label="acc" column="accuracy" sort={sort} onSort={onSort} />
-                                    <TableHeaderCell className="w-[26%] pl-4">language</TableHeaderCell>
-                                    <TableHeaderCell>mode</TableHeaderCell>
-                                    <SortHeader label="time" column="duration" sort={sort} onSort={onSort} className="hidden sm:table-cell" />
-                                    <SortHeader label="date" column="created_at" sort={sort} onSort={onSort} className="pr-4 text-right" />
+                                    <SortHeader label="wpm" column="wpm" sort={sort} onSort={onSort} className="w-[15%] pl-4" />
+                                    <SortHeader label="acc" column="accuracy" sort={sort} onSort={onSort} className="w-[20%] sm:w-[14%]" />
+                                    <TableHeaderCell className="pl-4">language</TableHeaderCell>
+                                    <TableHeaderCell className="w-[16%]">mode</TableHeaderCell>
+                                    <SortHeader label="time" column="duration" sort={sort} onSort={onSort} className="hidden w-[12%] sm:table-cell" />
+                                    <SortHeader label="date" column="created_at" sort={sort} onSort={onSort} className="w-[22%] pr-4 text-right sm:w-[16%]" />
                                 </tr>
                             </TableHead>
                             <TableBody>
@@ -105,9 +105,9 @@ export function ResultHistory({ results, truncated }: { results: ResultRow[]; tr
                                             </TableCell>
                                             <TableCell numeric>{formatAccuracy(result.accuracy)}</TableCell>
                                             <TableCell className="truncate pl-4 text-foreground">{languageLabel(result.language)}</TableCell>
-                                            <TableCell className="text-muted-foreground">{result.mode}</TableCell>
+                                            <TableCell className="truncate text-muted-foreground">{result.mode}</TableCell>
                                             <TableCell numeric className="hidden text-muted-foreground sm:table-cell">{Math.round(result.duration)}s</TableCell>
-                                            <TableCell className="pr-4 text-right text-xs tabular-nums text-muted-foreground">
+                                            <TableCell className="whitespace-nowrap pr-4 text-right text-xs tabular-nums text-muted-foreground">
                                                 <time
                                                     dateTime={result.created_at}
                                                     title={localDate(result.created_at, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
