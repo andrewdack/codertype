@@ -6,6 +6,8 @@ import Footer from "@/components/Footer/Footer";
 import { SettingsProvider } from "@/lib/settings";
 import { TestActivityProvider } from "@/lib/test-activity";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { Toaster } from "@/components/ui/toast";
+import { MotionProvider } from "@/components/ui/motion";
 import { Analytics } from "@vercel/analytics/next";
 
 const jetbrainsMono = JetBrains_Mono({
@@ -33,15 +35,18 @@ export default function RootLayout({
     return (
         <html lang="en" className={jetbrainsMono.variable}>
             <body className="font-mono antialiased dark min-h-screen flex flex-col">
-                <SettingsProvider>
-                    <TestActivityProvider>
-                        <TooltipProvider>
-                            <Navbar />
-                            {children}
-                            <Footer />
-                        </TooltipProvider>
-                    </TestActivityProvider>
-                </SettingsProvider>
+                <MotionProvider>
+                    <SettingsProvider>
+                        <TestActivityProvider>
+                            <TooltipProvider>
+                                <Navbar />
+                                {children}
+                                <Footer />
+                                <Toaster />
+                            </TooltipProvider>
+                        </TestActivityProvider>
+                    </SettingsProvider>
+                </MotionProvider>
                 <Analytics />
             </body>
         </html>
