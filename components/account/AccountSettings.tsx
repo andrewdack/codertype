@@ -131,7 +131,7 @@ function DeleteResults({ username, count, onDeleted }: { username: string; count
                         className="[&_input]:bg-background"
                     />
                     <div className="flex flex-wrap justify-end gap-2">
-                        <Button variant="ghost" size="sm" onClick={() => { setOpen(false); setConfirmation(""); setError(undefined); }}>cancel</Button>
+                        <Button variant="ghost" size="sm" disabled={pending} onClick={() => { setOpen(false); setConfirmation(""); setError(undefined); }}>cancel</Button>
                         <Button type="submit" variant="destructive" size="sm" disabled={pending || confirmation !== username}>
                             {pending ? "deleting…" : `delete ${label}`}
                         </Button>
