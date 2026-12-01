@@ -2,11 +2,18 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { type Language, type Length, type Snippet, snippetsByLanguage } from "@/lib/snippets";
 import { generateBracketPairs } from "@/utils/bracketMatching";
 import { calculateAccuracyPercentage, calculateAdjustedWPM, calculateRawWPM } from "@/utils/stats";
+import { type ConfidenceModeOption, type StopOnErrorOption } from "@/lib/settings/schema";
 import { applyTyping, type Typing } from "@/utils/typing";
 import { VISIBLE_LINES } from "./useLineWindow";
 
 export type State = "start" | "run" | "finish";
 export type TimerMode = "countdown" | "stopwatch";
+
+export type EngineOptions = {
+    stopOnError?: StopOnErrorOption;
+    confidenceMode?: ConfidenceModeOption;
+    onKeyFeedback?: (feedback: { correct: boolean }) => void;
+};
 
 export type WPMpoint = {
     timeMs: number;
@@ -72,7 +79,11 @@ export default function useEngine(
     countdownSeconds: number,
     lengthFilter?: Length,
     autoCompleteBrackets = true,
+    options?: EngineOptions,
 ) {
+    const stopOnError = options?.stopOnError ?? "off";
+    const confidenceMode = options?.confidenceMode ?? "off";
+    const onKeyFeedback = options?.onKeyFeedback;
     const config = `${language}:${timerMode}:${countdownSeconds}:${lengthFilter ?? ""}`;
     const modeLimit = timerMode === "countdown" ? countdownSeconds * 1000 : 300_000;
     const continuous = timerMode === "countdown" || !lengthFilter;
@@ -127,11 +138,29 @@ export default function useEngine(
             finish();
             return;
         }
+        if (run.state !== "finish" && onKeyFeedback) {
+            const preview = applyTyping(
+                run,
+                run.words,
+                characters,
+                autoCompleteBrackets ? closingPairs : undefined,
+                { stopOnError },
+            );
+            if (preview.totalTyped > run.totalTyped) {
+                onKeyFeedback({ correct: preview.totalErrors === run.totalErrors });
+            }
+        }
         const nextSnippet = continuous ? pickSnippet(languagePool, run.lastSnippet) : null;
 
         setRun((current) => {
             if (current.state === "finish") return current;
-            const typing = applyTyping(current, current.words, characters, autoCompleteBrackets ? closingPairs : undefined);
+            const typing = applyTyping(
+                current,
+                current.words,
+                characters,
+                autoCompleteBrackets ? closingPairs : undefined,
+                { stopOnError },
+            );
             if (typing.totalTyped === current.totalTyped) return current;
             const startedAt = current.state === "start" ? now : current.startedAt;
             const next: Run = { ...current, ...typing, startedAt, state: "run" };
@@ -150,6 +179,7 @@ export default function useEngine(
     }
 
     function backspace() {
+        if (confidenceMode === "on") return;
         setRun((current) => {
             if (current.state !== "run" || !current.typed) return current;
             const last = current.words[current.typed.length - 1];
