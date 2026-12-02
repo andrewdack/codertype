@@ -21,13 +21,11 @@ export type BoardPage = {
     page_size: number;
     total: number | null;
     timeframe: Timeframe;
-    timeframes: Timeframe[];
 };
 
 export type MyRank = {
     entry: RankedEntry | null;
     total: number | null;
-    timeframes: Timeframe[];
 };
 
 export type Loadable<T> = { status: "loading" } | { status: "error" } | { status: "ready"; data: T };

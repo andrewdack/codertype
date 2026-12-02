@@ -39,8 +39,6 @@ export function LeaderboardView() {
     const searchParams = useSearchParams();
     const query = parseBoardQuery(searchParams);
     const [attempt, setAttempt] = useState(0);
-    // Daily/weekly appear once the API confirms the database supports them.
-    const [supported, setSupported] = useState("all");
     const scrollToMine = useRef(false);
     const boardRef = useRef<HTMLElement>(null);
 
@@ -51,11 +49,6 @@ export function LeaderboardView() {
 
     const data = board.status === "ready" ? board.data : null;
     const mine = myRank?.status === "ready" ? myRank.data.entry : null;
-    const timeframesFromApi = data?.timeframes.join();
-    // remember the last answer so the tabs don't flicker while the next page loads
-    if (timeframesFromApi && timeframesFromApi !== supported) setSupported(timeframesFromApi);
-    const timeframes = TIMEFRAMES.filter((timeframe) => supported.split(",").includes(timeframe) || timeframe === query.timeframe);
-    const unsupported = !!data && !data.timeframes.includes(query.timeframe);
 
     const navigate = useCallback((next: BoardQuery) => {
         const search = serializeBoardQuery(next);
@@ -102,7 +95,7 @@ export function LeaderboardView() {
             <PageHeader title="leaderboard" subtitle="best result per user, ranked by wpm then accuracy" />
 
             <div className="grid items-start gap-8 lg:grid-cols-[12rem_minmax(0,1fr)]">
-                <LeaderboardFilters query={query} timeframes={timeframes} onChange={changeFilters} />
+                <LeaderboardFilters query={query} timeframes={TIMEFRAMES} onChange={changeFilters} />
 
                 <section ref={boardRef} aria-labelledby="board-title" className="flex min-w-0 scroll-mt-6 flex-col gap-4">
                     <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-border pb-3">
@@ -111,22 +104,15 @@ export function LeaderboardView() {
                             <p className="text-xs tabular-nums text-muted-foreground" role="status">
                                 {reset && now ? `resets in ${formatCountdown(reset.getTime() - now.getTime())}` : "all-time best results"}
                                 {data?.total != null && data.total > 0 && ` · ${data.total} ${data.total === 1 ? "typist" : "typists"}`}
-                                {data && data.timeframes.length === 1 && " · top 100"}
                             </p>
                         </div>
-                        {data && !unsupported && data.entries.length > 0 && pagination("leaderboard pages", false)}
+                        {data && data.entries.length > 0 && pagination("leaderboard pages", false)}
                     </div>
 
                     {board.status === "loading" ? (
                         <SkeletonRows rows={10} className="[&>div]:h-14 [&>div]:rounded-lg" />
                     ) : board.status === "error" ? (
                         <ErrorState message="couldn’t load the leaderboard" onRetry={() => setAttempt((value) => value + 1)} />
-                    ) : unsupported ? (
-                        <EmptyState
-                            title={`${TIMEFRAME_LABELS[query.timeframe]} boards aren’t live yet`}
-                            description="check back soon"
-                            action={<Button variant="link" onClick={() => changeFilters({ timeframe: "all" })}>view all-time</Button>}
-                        />
                     ) : board.data.entries.length === 0 ? (
                         query.page > 1 ? (
                             <EmptyState
@@ -149,7 +135,7 @@ export function LeaderboardView() {
                         </>
                     )}
 
-                    {!unsupported && <MyRankNote token={token} status={myRank?.status} hasEntry={!!mine} />}
+                    <MyRankNote token={token} status={myRank?.status} hasEntry={!!mine} />
                 </section>
             </div>
         </PageShell>

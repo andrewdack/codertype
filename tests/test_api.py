@@ -28,10 +28,8 @@ RANKED_ROW = {
 class ApiTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.result_requests = []
-        self.leaderboard_body = None
         self.page_body = None
         self.rank_request = None
-        self.board_rpc_missing = False
         self.enterContext(patch.dict(os.environ, ENV))
         transport = self.enterContext(Client(transport=MockTransport(self.supabase)))
         self.enterContext(patch.object(index, "http", transport))
@@ -64,23 +62,7 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
             case "/rest/v1/results":
                 self.result_requests.append(request)
                 return Response(201)
-            case "/rest/v1/rpc/codertype_leaderboard":
-                self.assertEqual(bearer, "Bearer public-key")
-                self.leaderboard_body = json.loads(request.content)
-                if self.leaderboard_body["mode_filter"] == "60s":
-                    return Response(500, json={"code": "XX000", "message": "private detail"})
-                return Response(200, json=[{
-                    "username": "example",
-                    "wpm": 81.25,
-                    "accuracy": 98,
-                    "language": "python",
-                    "mode": "30s",
-                }])
             case "/rest/v1/rpc/codertype_leaderboard_page" | "/rest/v1/rpc/codertype_leaderboard_rank":
-                if self.board_rpc_missing:
-                    return Response(404, json={
-                        "code": "PGRST202", "message": "missing", "details": None, "hint": None,
-                    })
                 body = json.loads(request.content)
                 if request.url.path.endswith("_rank"):
                     self.rank_request = request
@@ -93,8 +75,6 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
                 if body["off"] >= 100:
                     return Response(200, json=[])
                 return Response(200, json=[{**RANKED_ROW, "rank": body["off"] + 1}])
-            case "/rest/v1/profiles":
-                return Response(200, json=[{"username": "example"}])
             case _:
                 self.fail(f"Unexpected request: {request.url.path}")
 
@@ -138,21 +118,6 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status_code, 422)
         self.assertEqual(self.result_requests, [])
 
-    async def test_leaderboard_filters(self):
-        response = await self.client.get("/api/py/leaderboard?language=python&mode=30s&limit=10")
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()[0]["username"], "example")
-        self.assertEqual(
-            self.leaderboard_body, {"lang": "python", "mode_filter": "30s", "lim": 10}
-        )
-        self.assertEqual((await self.client.get("/api/py/leaderboard?limit=101")).status_code, 422)
-
-    async def test_database_failure_returns_stable_error(self):
-        with self.assertLogs(index.logger, level="ERROR"):
-            response = await self.client.get("/api/py/leaderboard?mode=60s")
-        self.assertEqual(response.status_code, 503)
-        self.assertEqual(response.json(), {"detail": "Leaderboard unavailable"})
-
     async def test_leaderboard_page_uses_timeframe_and_offset(self):
         response = await self.client.get(
             "/api/py/leaderboard/page?timeframe=daily&language=python&mode=30s&page=2&page_size=25"
@@ -163,7 +128,6 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         })
         body = response.json()
         self.assertEqual(body["total"], 120)
-        self.assertEqual(body["timeframes"], ["all", "daily", "weekly"])
         self.assertEqual(body["entries"][0]["rank"], 26)
         self.assertEqual(body["entries"][0]["created_at"], "2026-12-01T03:00:00Z")
         self.assertNotIn("total", body["entries"][0])
@@ -180,26 +144,6 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
             response = await self.client.get("/api/py/leaderboard/page?mode=60s")
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json(), {"detail": "Leaderboard unavailable"})
-
-    async def test_leaderboard_page_falls_back_to_legacy_rpc(self):
-        self.board_rpc_missing = True
-        response = await self.client.get("/api/py/leaderboard/page?language=python")
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(self.leaderboard_body, {"lang": "python", "mode_filter": None, "lim": 100})
-        body = response.json()
-        self.assertEqual(body["timeframes"], ["all"])
-        self.assertEqual(body["total"], 1)
-        self.assertEqual(body["entries"][0]["rank"], 1)
-        self.assertIsNone(body["entries"][0]["created_at"])
-
-        response = await self.client.get("/api/py/leaderboard/page?page=2")
-        self.assertEqual(response.json()["entries"], [])
-        self.assertIsNone(response.json()["total"])
-
-        response = await self.client.get("/api/py/leaderboard/page?timeframe=daily")
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["entries"], [])
-        self.assertEqual(response.json()["timeframes"], ["all"])
 
     async def test_leaderboard_rank_for_signed_in_user(self):
         self.assertEqual((await self.client.get("/api/py/leaderboard/me")).status_code, 401)
@@ -221,19 +165,4 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         response = await self.client.get(
             "/api/py/leaderboard/me", headers={"Authorization": "Bearer unranked"}
         )
-        self.assertEqual(response.json(), {"entry": None, "total": None, "timeframes": ["all", "daily", "weekly"]})
-
-    async def test_leaderboard_rank_falls_back_to_legacy_rpc(self):
-        self.board_rpc_missing = True
-        response = await self.client.get(
-            "/api/py/leaderboard/me", headers={"Authorization": "Bearer user-one"}
-        )
-        self.assertEqual(response.status_code, 200)
-        body = response.json()
-        self.assertEqual((body["entry"]["rank"], body["entry"]["username"]), (1, "example"))
-        self.assertEqual(body["timeframes"], ["all"])
-
-        response = await self.client.get(
-            "/api/py/leaderboard/me?timeframe=daily", headers={"Authorization": "Bearer user-one"}
-        )
-        self.assertEqual(response.json(), {"entry": None, "total": None, "timeframes": ["all"]})
+        self.assertEqual(response.json(), {"entry": None, "total": None})

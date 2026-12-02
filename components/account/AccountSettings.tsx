@@ -14,14 +14,12 @@ const USERNAME_PATTERN = /^[A-Za-z0-9_.-]{3,30}$/;
 const USERNAME_ERRORS: Record<AccountActionError, string> = {
     invalid: "use 3–30 letters, numbers, _ - or .",
     taken: "that username is taken",
-    unavailable: "username changes aren’t available yet",
     failed: "couldn’t update your username. try again.",
 };
 
 const DELETE_ERRORS: Record<AccountActionError, string> = {
     invalid: "couldn’t delete your results. try again.",
     taken: "couldn’t delete your results. try again.",
-    unavailable: "deleting results isn’t available yet",
     failed: "couldn’t delete your results. try again.",
 };
 
