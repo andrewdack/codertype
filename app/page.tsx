@@ -22,6 +22,7 @@ import ShortcutHints from "@/components/ShortcutHints";
 import { recordTestStart } from "@/lib/supabase/account";
 
 import * as stats from "@/utils/stats";
+import { MIN_ACCURACY } from "@/lib/results";
 
 export default function Home() {
     const { settings: preferences, set } = useSettings();
@@ -74,7 +75,7 @@ export default function Home() {
     const accuracyPercent = stats.calculateAccuracyPercentage(errors, totalTyped);
 
     const rawwpm = stats.calculateRawWPM(totalTyped, durationMilliseconds);
-    const adjwpm = accuracyPercent < 50 ? 0 : stats.calculateAdjustedWPM(rawwpm, accuracyPercent);
+    const adjwpm = accuracyPercent < MIN_ACCURACY ? 0 : stats.calculateAdjustedWPM(rawwpm, accuracyPercent);
 
     const handleRestart = useCallback(() => {
         restart();

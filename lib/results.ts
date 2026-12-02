@@ -49,6 +49,7 @@ export function characterBreakdown(code: string, typed: string, totalTyped: numb
     return { correct: Math.max(0, totalTyped - totalErrors), incorrect: totalErrors, uncorrected };
 }
 
+// SQL can't import this: keep `accuracy between 50 and 100` in the leaderboard migrations in sync.
 export const MIN_ACCURACY = 50;
 export const MAX_AFK_PERCENT = 50;
 export const MIN_DURATION_MS = 1000;

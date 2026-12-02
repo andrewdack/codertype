@@ -1,6 +1,7 @@
 // Pure, dependency-free account stats. Keep imports relative with a .ts
 // extension so node tests can import this file directly.
 import { LANGUAGES } from "../../lib/languages.ts";
+import { MIN_ACCURACY } from "../../lib/results.ts";
 
 export type ResultRow = {
     id: string;
@@ -19,7 +20,7 @@ export type PbMode = typeof PB_MODES[number];
 
 /** Runs under 50% accuracy are saved with 0 wpm and never count towards bests or averages. */
 export function isCounted(result: ResultRow): boolean {
-    return result.wpm > 0 && result.accuracy >= 50;
+    return result.wpm > 0 && result.accuracy >= MIN_ACCURACY;
 }
 
 function mean(values: number[]): number | null {
