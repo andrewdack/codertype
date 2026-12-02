@@ -46,7 +46,7 @@ Radii: `rounded-lg` (10px) for buttons, inputs, cards, menus. `rounded-md` for p
 | `table.tsx` | `Table({ caption })`, `TableHead`, `TableBody`, `TableRow`, `TableHeaderCell({ numeric })`, `TableCell({ numeric })` | bg-card rows, right-aligned numeric cells |
 | `stat-card.tsx` | `StatCard({ label, value, sub, accent })`, `StatGrid` | label above value |
 | `skeleton.tsx` | `Skeleton`, `SkeletonRows({ rows })` | loading placeholders |
-| `states.tsx` | `LoadingState`, `EmptyState({ title, description, action })`, `ErrorState({ message, onRetry })` | |
+| `states.tsx` | `EmptyState({ title, description, action })`, `ErrorState({ message, onRetry })` | |
 | `toggle.tsx` | `Toggle` (radix switch: `checked`, `onCheckedChange`) | |
 | `slider.tsx` | `Slider` (radix slider) | |
 | `select.tsx` | `Select<T>({ label, options, value, onChange, placeholder })` | |

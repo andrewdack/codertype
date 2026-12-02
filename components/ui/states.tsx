@@ -3,11 +3,6 @@ import { Button } from "./button";
 
 const base = "flex flex-col items-center justify-center gap-2 py-6 text-center text-sm";
 
-/** Muted single-line status, e.g. "loading…". */
-export function LoadingState({ children = "loading…", className }: { children?: React.ReactNode; className?: string }) {
-    return <p role="status" className={cn(base, "text-muted-foreground", className)}>{children}</p>;
-}
-
 /** Nothing to show yet. Optional action (a link or button) below the message. */
 export function EmptyState({
     title,

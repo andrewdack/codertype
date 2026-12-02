@@ -107,32 +107,3 @@ export function generateBracketPairs(code: string): Map<number, number> {
 
     return pairs;
 }
-
-/**
- * Check if a character at an index is an opening bracket/symbol
- */
-export function isOpeningSymbol(char: string): boolean {
-    return ["(", "[", "{", '"', "'", "`"].includes(char);
-}
-
-/**
- * Check if a character at an index is a closing bracket/symbol
- */
-export function isClosingSymbol(char: string): boolean {
-    return [")", "]", "}", '"', "'", "`"].includes(char);
-}
-
-/**
- * Get the closing character for an opening character
- */
-export function getClosingChar(openingChar: string): string {
-    const map: Record<string, string> = {
-        "(": ")",
-        "[": "]",
-        "{": "}",
-        '"': '"',
-        "'": "'",
-        "`": "`",
-    };
-    return map[openingChar] || openingChar;
-}
