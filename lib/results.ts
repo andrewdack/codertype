@@ -1,5 +1,6 @@
 // Pure result helpers. Keep imports relative with a .ts extension (no "@/",
 // no React) so `node --test` can load this file.
+import { calculateRawWPM } from "../utils/stats.ts";
 
 export const TIME_MODES = ["15s", "30s", "60s", "120s"] as const;
 export const LENGTH_MODES = ["short", "medium", "long"] as const;
@@ -13,8 +14,8 @@ export function perSecondRawWpm(samples: readonly ResultSample[]): number[] {
     const speeds: number[] = [];
     let previous: ResultSample = { timeMs: 0, totalTyped: 0 };
     for (const sample of samples) {
-        const minutes = (sample.timeMs - previous.timeMs) / 60000;
-        if (minutes > 0) speeds.push((sample.totalTyped - previous.totalTyped) / 5 / minutes);
+        const milliseconds = sample.timeMs - previous.timeMs;
+        if (milliseconds > 0) speeds.push(calculateRawWPM(sample.totalTyped - previous.totalTyped, milliseconds));
         previous = sample;
     }
     return speeds;
