@@ -244,12 +244,3 @@ export function sortResults(results: ResultRow[], key: SortKey, direction: SortD
         return sign * primary || sign * a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
     });
 }
-
-/** Seconds as h:mm:ss (or m:ss under an hour). */
-export function formatDuration(totalSeconds: number): string {
-    const seconds = Math.max(0, Math.round(totalSeconds));
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const rest = String(seconds % 60).padStart(2, "0");
-    return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
-}

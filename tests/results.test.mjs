@@ -94,4 +94,5 @@ test("share text and clock formatting", () => {
     );
     assert.equal(formatClock(252), "4:12");
     assert.equal(formatClock(3909), "1:05:09");
+    assert.equal(formatClock(59.6), "0:59");
 });

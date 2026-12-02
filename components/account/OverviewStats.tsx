@@ -1,6 +1,7 @@
 import { formatAccuracy, formatWpm } from "@/lib/format";
 import { StatCard, StatGrid } from "@/components/ui/stat-card";
-import { formatDuration, type Summary } from "./stats";
+import { formatClock } from "@/lib/results";
+import type { Summary } from "./stats";
 
 export function OverviewStats({ summary, testsStarted }: { summary: Summary; testsStarted: number | null }) {
     // tests_started only counts runs since the counter existed, so never show fewer starts than completions
@@ -11,7 +12,7 @@ export function OverviewStats({ summary, testsStarted }: { summary: Summary; tes
             <StatGrid>
                 <StatCard label="tests started" value={started ?? "—"} sub={started == null ? "not tracked yet" : completion} />
                 <StatCard label="tests completed" value={summary.testsCompleted} />
-                <StatCard label="time typing" value={formatDuration(summary.timeTypingSeconds)} />
+                <StatCard label="time typing" value={formatClock(summary.timeTypingSeconds)} />
                 <StatCard label="highest wpm" value={formatWpm(summary.highestWpm)} accent />
             </StatGrid>
             <StatGrid>

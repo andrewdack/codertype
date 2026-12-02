@@ -3,7 +3,6 @@ import test from "node:test";
 import {
     activity,
     dayKey,
-    formatDuration,
     languageBreakdown,
     personalBests,
     progressSeries,
@@ -98,10 +97,8 @@ test("language breakdown sorts by tests", () => {
     assert.equal(rust.tests, 1);
 });
 
-test("history sorting and duration formatting", () => {
+test("history sorting", () => {
     const rows = [result({ wpm: 50 }), result({ wpm: 70 }), result({ wpm: 60 })];
     assert.deepEqual(sortResults(rows, "wpm", "desc").map((row) => row.wpm), [70, 60, 50]);
     assert.deepEqual(sortResults(rows, "wpm", "asc").map((row) => row.wpm), [50, 60, 70]);
-    assert.equal(formatDuration(59.6), "1:00");
-    assert.equal(formatDuration(3725), "1:02:05");
 });
