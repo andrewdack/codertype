@@ -1,7 +1,7 @@
 // Pure, dependency-free account stats. Keep imports relative with a .ts
 // extension so node tests can import this file directly.
 import { LANGUAGES } from "../../lib/languages.ts";
-import { MIN_ACCURACY } from "../../lib/results.ts";
+import { LENGTH_MODES, MIN_ACCURACY, TIME_MODES } from "../../lib/results.ts";
 
 export type ResultRow = {
     id: string;
@@ -13,9 +13,8 @@ export type ResultRow = {
     created_at: string;
 };
 
-export const TIME_PB_MODES = ["15s", "30s", "60s", "120s"] as const;
-export const LENGTH_PB_MODES = ["short", "medium", "long"] as const;
-export const PB_MODES = [...TIME_PB_MODES, ...LENGTH_PB_MODES] as const;
+// every mode except "infinite", which has no fixed length to compare
+export const PB_MODES = [...TIME_MODES, ...LENGTH_MODES] as const;
 export type PbMode = typeof PB_MODES[number];
 
 /** Runs under 50% accuracy are saved with 0 wpm and never count towards bests or averages. */

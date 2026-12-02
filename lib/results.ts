@@ -1,6 +1,11 @@
 // Pure result helpers. Keep imports relative with a .ts extension (no "@/",
 // no React) so `node --test` can load this file.
 
+export const TIME_MODES = ["15s", "30s", "60s", "120s"] as const;
+export const LENGTH_MODES = ["short", "medium", "long"] as const;
+/** Every mode string a saved result can have. */
+export const RESULT_MODES = [...TIME_MODES, "infinite", ...LENGTH_MODES] as const;
+
 export type ResultSample = { timeMs: number; totalTyped: number };
 
 /** Typed characters per second-long sample, as raw wpm. */

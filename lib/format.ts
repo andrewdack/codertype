@@ -17,8 +17,6 @@ export function resultMode({ mode, time, length }: { mode: ModeOption; time: Tim
     return time === "inf" ? "infinite" : `${time}s`;
 }
 
-export const RESULT_MODES = ["15s", "30s", "60s", "120s", "infinite", "short", "medium", "long"] as const;
-
 export function formatDate(value: string | Date, options: Intl.DateTimeFormatOptions = {}): string {
     return new Date(value).toLocaleDateString("en-US", { timeZone: "UTC", ...options }).toLowerCase();
 }

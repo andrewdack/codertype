@@ -1,5 +1,6 @@
 import { LABELS, LANGUAGES } from "@/lib/languages";
-import { RESULT_MODES, formatDate } from "@/lib/format";
+import { formatDate } from "@/lib/format";
+import { RESULT_MODES } from "@/lib/results";
 import type { SelectOption } from "@/components/ui/select";
 
 // Select values must be strings, so "all" stands in for "no filter".

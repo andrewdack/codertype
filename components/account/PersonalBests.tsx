@@ -5,7 +5,8 @@ import { formatAccuracy, formatWpm, languageLabel } from "@/lib/format";
 import { Section } from "@/components/ui/page-shell";
 import { Select } from "@/components/ui/select";
 import { ALL, LANGUAGE_FILTER_OPTIONS, filterValue, localDate } from "./options";
-import { LENGTH_PB_MODES, TIME_PB_MODES, personalBests, type PbMode, type PersonalBest, type ResultRow } from "./stats";
+import { LENGTH_MODES, TIME_MODES } from "@/lib/results";
+import { personalBests, type PbMode, type PersonalBest, type ResultRow } from "./stats";
 
 function BestCell({ mode, best, showLanguage }: { mode: PbMode; best: PersonalBest | null; showLanguage: boolean }) {
     return (
@@ -51,8 +52,8 @@ export function PersonalBests({ results }: { results: ResultRow[] }) {
             actions={<Select label="personal bests language" options={LANGUAGE_FILTER_OPTIONS} value={language} onChange={setLanguage} />}
         >
             <div className="grid gap-3 sm:grid-cols-[4fr_3fr]">
-                <BestPanel label="time modes" modes={TIME_PB_MODES} bests={bests} showLanguage={showLanguage} className="grid-cols-4" />
-                <BestPanel label="length modes" modes={LENGTH_PB_MODES} bests={bests} showLanguage={showLanguage} className="grid-cols-3" />
+                <BestPanel label="time modes" modes={TIME_MODES} bests={bests} showLanguage={showLanguage} className="grid-cols-4" />
+                <BestPanel label="length modes" modes={LENGTH_MODES} bests={bests} showLanguage={showLanguage} className="grid-cols-3" />
             </div>
         </Section>
     );
