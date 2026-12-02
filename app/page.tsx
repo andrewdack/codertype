@@ -9,7 +9,7 @@ import CodeTypingArea from "@/components/TypingArea/CodeTypingArea";
 import LanguageSelectorButton from "@/components/TypingArea/LanguageSelector";
 import useEngine, { TimerMode } from "@/hooks/useEngine";
 import { Length } from "@/lib/snippets";
-import { getTheme } from "@/components/Footer/ThemeSelector";
+import { getTheme } from "@/lib/themes";
 import { AnimatePresence, motion } from "framer-motion";
 import TypingSettingsSelector, { TypingSettings } from "@/components/TypingSettingsSelector";
 import { Toggle } from "@/components/ui/toggle";

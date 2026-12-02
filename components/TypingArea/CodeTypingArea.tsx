@@ -8,7 +8,7 @@ import useLineWindow, { VISIBLE_LINES } from "@/hooks/useLineWindow";
 
 import SyntaxHighlighter from "react-syntax-highlighter";
 import { atomOneDark } from "react-syntax-highlighter/dist/esm/styles/hljs";
-import type { Theme } from "../Footer/ThemeSelector";
+import type { Theme } from "@/lib/themes";
 import type { CaretStyleOption, SmoothCaretOption } from "@/lib/settings/schema";
 import { motion, AnimatePresence } from "framer-motion";
 

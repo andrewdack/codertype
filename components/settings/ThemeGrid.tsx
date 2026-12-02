@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import SyntaxHighlighter from "react-syntax-highlighter";
-import { THEMES, getTheme, type Theme } from "@/components/Footer/ThemeSelector";
+import { THEMES, getTheme, type Theme } from "@/lib/themes";
 import type { ThemeName } from "@/lib/settings/schema";
 import { cn } from "@/lib/utils";
 
