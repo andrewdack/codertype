@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import {
     DEFAULT_SETTINGS,
     SETTINGS_VERSION,
@@ -127,4 +128,13 @@ test("exportSettingsJson and importSettingsJson round-trip and reject bad input"
     assert.equal(importSettingsJson("{bad").ok, false);
     assert.equal(importSettingsJson("[]").ok, false);
     assert.equal(importSettingsJson(JSON.stringify({ foo: "bar" })).ok, false);
+});
+
+test("every setting on the settings page is in SETTING_INDEX", () => {
+    // A setting missing from the index never renders, so catch it here.
+    const page = readFileSync(new URL("../app/settings/page.tsx", import.meta.url), "utf8");
+    const indexed = new Set([...page.matchAll(/\{ id: "([^"]+)", section:/g)].map((match) => match[1]));
+    const shown = [...page.matchAll(/show\("([^"]+)"\)/g)].map((match) => match[1]);
+    assert.ok(shown.length > 0);
+    for (const id of shown) assert.ok(indexed.has(id), `show("${id}") has no SETTING_INDEX entry`);
 });
